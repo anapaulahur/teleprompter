@@ -2,7 +2,14 @@
    const film = createCamera(); film.title = () => name; film.onTake = ({ blob, secs, title }) => {}; prompter.open(text, { film, ... }) */
 function createCamera() {
   let stream = null, rec = null, tp = null, facing = 'user', started = 0, timer = 0, asking = null;
-  const view = document.createElement('video'); view.className = 'tp-cam'; view.muted = true; view.autoplay = true; view.playsInline = true; view.setAttribute('playsinline', '');
+  const view = document.createElement('video'); view.className = 'tp-cam'; view.muted = true; view.autoplay = true; view.playsInline = true; view.setAttribute('playsinline', ''); view.setAttribute('webkit-playsinline', '');
+  // the picture never leaves the page as a small floating window, and never stays frozen
+  view.disablePictureInPicture = true; view.setAttribute('disablepictureinpicture', ''); view.setAttribute('disableremoteplayback', '');
+  view.addEventListener('webkitpresentationmodechanged', () => { if (view.webkitPresentationMode !== 'inline') view.webkitSetPresentationMode('inline'); });
+  view.addEventListener('pause', () => { if (tp && stream && document.visibilityState === 'visible') view.play().catch(() => {}); });
+  // phone upright but the camera hands over a sideways picture: ask for a vertical one, so the take is never a small strip
+  const upright = () => { const t = stream?.getVideoTracks()[0]; if (t && !film.on && innerHeight > innerWidth && view.videoWidth > view.videoHeight) t.applyConstraints({ width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 }, frameRate: { ideal: 30 } }).catch(() => {}); };
+  view.addEventListener('loadedmetadata', upright); view.addEventListener('resize', upright);
   const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const say = (text, retry) => {
     tp?.querySelector('.tp-camoff')?.remove(); if (!text || !tp) return;
