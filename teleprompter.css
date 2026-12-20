@@ -101,3 +101,8 @@
 .tp-corner { position: absolute; bottom: -46px; left: min(calc(50% + var(--tpw) / 2 + var(--tpx, 0px) - 26px), calc(100% - 46px)); width: 46px; height: 46px; display: grid; place-items: start center; color: #fff; touch-action: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); } .tp-corner svg { width: 24px; height: 24px; stroke-width: 2.6; }
 .cam.playing .tp-corner { opacity: .4; } .cam.editing .tp-corner { display: none; }
 .tp-paper { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .cam .tp-view .tp-cam { inset: 0; width: 100%; height: 100%; }
+/* only the buttons themselves take a touch: the empty space around them never covers the handles of the text box */
+.cam .tp-ctrl { pointer-events: none; } .cam .tp-ctrl > * { pointer-events: auto; } .cam .tp-ctrl > .tp-clock, .cam .tp-ctrl > .tp-mic, .tp-hold { pointer-events: none; }
+.cam.playing .tp-grip { opacity: .85; }
+.tp-ebar.auto { flex-wrap: wrap; gap: 8px 12px; } .tp-ebar.auto input { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; caret-color: #fff; font: 600 20px/1.3 'Helvetica Now Display', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -.01em; outline: none; } .tp-ebar.auto input::placeholder { color: rgba(255,255,255,.4); } .tp-ebar.auto span { flex: 1 0 100%; font-size: 13px; }
+.cam.editing .tp-hold { display: none; }

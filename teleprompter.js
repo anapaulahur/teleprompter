@@ -69,17 +69,19 @@ function tpEditOpen() {
   if (TP.editing) return; pauseTP(); TP.editing = true; $("#tp").classList.add("editing");
   const ed = document.createElement("textarea"), bar = document.createElement("div");
   ed.id = "tpEd"; ed.className = "tp-ed" + (TP.align === "center" ? " center" : ""); ed.value = TP.raw; ed.placeholder = "Paste or write your script";
-  bar.className = "tp-ebar"; bar.innerHTML = '<span id="tpCount"></span><button id="tpEdCancel">Cancel</button><button class="dark" id="tpEdDone">Done</button>';
-  $(".tp-stage").appendChild(ed); $("#tp").appendChild(bar);
-  const count = () => { const e = estimate(ed.value); $("#tpCount").textContent = e ? e + " · " + TP.opt.note : ""; };
-  ed.oninput = () => { count(); TP.opt.onDraft?.(ed.value); }; count();
+  bar.className = "tp-ebar"; const auto = TP.opt.auto;   // saves while typing, with a title of its own
+  bar.innerHTML = auto ? '<input id="tpTitle" type="text" aria-label="Title" placeholder="Title" maxlength="120" autocomplete="off" enterkeyhint="next"><button class="dark" id="tpEdDone">Done</button><span id="tpCount"></span>' : '<span id="tpCount"></span><button id="tpEdCancel">Cancel</button><button class="dark" id="tpEdDone">Done</button>';
+  if (auto) bar.classList.add("auto");
+  $(".tp-stage").appendChild(ed); $("#tp").appendChild(bar); const ti = $("#tpTitle"); if (ti) { ti.value = TP.opt.title(); ti.oninput = () => { TP.opt.onSave(ed.value, ti.value); count(); }; ti.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ed.focus(); } }; }
+  const count = () => { const e = estimate(ed.value); $("#tpCount").textContent = [e, typeof TP.opt.note === "function" ? TP.opt.note() : e && TP.opt.note].filter(Boolean).join(" · "); };
+  ed.oninput = () => { if (auto) TP.opt.onSave(ed.value, ti.value); count(); TP.opt.onDraft?.(ed.value); }; count();
   // the cursor lands on the sentence you were reading
   let at = 0; for (const w of TP.words.slice(0, TP.i + 1)) { const k = TP.raw.indexOf(w.w, at); if (k >= 0) at = k + w.w.length; }
   ed.focus(); ed.setSelectionRange(at, at); ed.scrollTop = Math.max(0, ed.scrollHeight * (at / (TP.raw.length || 1)) - 120);
 }
 function tpEditClose(keepText) {
-  const ed = $("#tpEd"); if (!ed) return; const text = keepText ? (ed.value.trim() ? ed.value.trimEnd() : "") : TP.raw, keep = TP.i;
-  TP.editing = false; TP.opt.onDraft?.(null); if (text !== TP.raw) TP.opt.onSave(text);
+  const ed = $("#tpEd"); if (!ed) return; const auto = TP.opt.auto; if (auto) keepText = true; const text = keepText ? (ed.value.trim() ? ed.value.trimEnd() : "") : TP.raw, keep = TP.i;
+  TP.editing = false; TP.opt.onDraft?.(null); if (!auto && text !== TP.raw) TP.opt.onSave(text);
   if (!text) return closeTP();
   openTP(text, TP.opt); TP.i = Math.min(keep, TP.words.length - 1); paintTP(true); tpTime();
 }
@@ -87,8 +89,10 @@ function tpTime() { const el = $("#tpTime"); if (!el) return; let t = 0; for (le
 // how far down the box may go: it never covers the buttons
 function placeBox() {
   if (!TP.opt.film || TP.editing) return; const tp = $("#tp"), st = $(".tp-stage"), H = tp.clientHeight || innerHeight; tp.style.setProperty("--tpy", "0px");
-  const room = $(".tp-mic").getBoundingClientRect().top - tp.getBoundingClientRect().top - 44 - st.offsetTop; st.style.maxHeight = Math.max(60, room) + "px";
-  TP.top = Math.max(0, Math.min((room - st.offsetHeight) / H * 100, TP.top));
+  const room = $(".tp-mic").getBoundingClientRect().top - tp.getBoundingClientRect().top - 44 - 34 - st.offsetTop;   // the handle, and the recording clock that appears above the microphone
+  st.style.maxHeight = Math.max(60, room) + "px";
+  const least = Math.min(st.offsetHeight, H * .24); TP.top = Math.max(0, Math.min((room - least) / H * 100, TP.top));   // a tall box gets shorter as it goes down, and tall again on the way up
+  st.style.maxHeight = Math.max(60, room - TP.top * H / 100) + "px";
   tp.style.setProperty("--tpy", TP.top * H / 100 + "px"); tp.classList.toggle("moved", TP.top > 0);
 }
 const lineH = () => parseFloat(getComputedStyle($("#tpText")).lineHeight) || TP.size * 1.3;

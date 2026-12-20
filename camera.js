@@ -89,7 +89,10 @@ function createCamera() {
     })().finally(() => { asking = null; });
   }
   const tickClock = () => { const c = tp?.querySelector('#tpClock'); if (c) c.textContent = prompter.clock((performance.now() - started) / 1000); };
+  // a small square picture of you, as in the video itself (not mirrored)
+  const square = v => { const w = v.videoWidth, h = v.videoHeight, n = Math.min(w, h); if (!n) return ''; const c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(v, (w - n) / 2, (h - n) * .3, n, n, 0, 0, 180, 180); return c.toDataURL('image/jpeg', .8); };
   const film = {
+    square,
     on: false, get ready() { return !!stream; }, retry: open, title: () => 'Take', onTake: null,
     attach(el) { tp = el; el.classList.add('cam'); el.classList.toggle('rec', film.on); el.prepend(frame); if (!drawing) drawing = requestAnimationFrame(paint); if (!stream) open(); else { view.play().catch(() => {}); listen(); showMics(); } },
     detach() { film.stop(); tp = null; close(); },
@@ -98,10 +101,10 @@ function createCamera() {
       if (!stream || film.on) return;
       const type = TYPES.find(t => MediaRecorder.isTypeSupported(t)), parts = [], title = film.title();
       try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192e3 }); } catch { return say('This browser cannot record video.'); }
-      const r = rec; let from = performance.now();
+      const r = rec; let from = performance.now(), cover = ''; const snap = setTimeout(() => { if (view.readyState >= 2) cover = square(view); }, 1200);
       r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
       r.onerror = e => film.stop('The recording failed (' + (e.error?.name || 'unknown') + '), so this take ended here.'); why = null;
-      r.onstop = () => { const secs = (performance.now() - from) / 1000; const reason = why === null ? 'The iPhone ended this recording by itself.' : why; log('recording stopped', `${secs.toFixed(1)}s ${reason || 'by you'} ${r.mimeType} ${parts.reduce((n, p) => n + p.size, 0)} bytes, ${sizes()}`); ended(); if (!parts.length) say('Nothing was recorded. Close the app completely, open it again and retry.'); else film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title, why: reason }); };
+      r.onstop = () => { const secs = (performance.now() - from) / 1000; clearTimeout(snap); const reason = why === null ? 'The iPhone ended this recording by itself.' : why; log('recording stopped', `${secs.toFixed(1)}s ${reason || 'by you'} ${r.mimeType} ${parts.reduce((n, p) => n + p.size, 0)} bytes, ${sizes()}`); ended(); if (!parts.length) say('Nothing was recorded. Close the app completely, open it again and retry.'); else film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title, cover, why: reason }); };
       try { r.start(1000); } catch { rec = null; return say('The recording did not start. Close the app completely and open it again.'); }
       started = from; film.on = true; log('recording', `${type} ${sizes()}`); tp.classList.add('rec'); tickClock(); timer = setInterval(tickClock, 250);
     },

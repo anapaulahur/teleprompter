@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A teleprompter for filming, made for a phone. Keep a list of scripts and tap one: it lights up word by word at your reading speed. The filming version shows you full screen with the script over you and records while you read. Also known as a script reader or autocue. Change speed and text size, mirror the text, or edit the script without leaving.">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="teleprompter.css?v=8">
+<link rel="stylesheet" href="teleprompter.css?v=9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -22,7 +22,14 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 main { max-width: 640px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(120px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
 h1 { font-size: 38px; line-height: 1.05; font-weight: 600; letter-spacing: -.03em; margin: 0 0 22px; }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border-top: 1px solid rgba(255,255,255,.14); }
+li { position: relative; overflow: hidden; border-top: 1px solid rgba(255,255,255,.14); }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; background: #000; touch-action: pan-y; transition: transform .22s ease-out; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .row.drag { transition: none; }
+.wipe { position: absolute; top: 0; right: 0; bottom: 0; width: 96px; background: #ff3b30; font-weight: 600; visibility: hidden; } .swiped .wipe { visibility: visible; }
+#takes .row { grid-template-columns: 64px minmax(0, 1fr) 44px; column-gap: 14px; } .cover { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: #1c1c1c; display: grid; place-items: center; color: rgba(255,255,255,.45); } .cover img { width: 100%; height: 100%; object-fit: cover; display: block; } .cover svg { width: 20px; height: 20px; }
+#takes .open { padding: 14px 0; } #takes .open b { font-size: 17px; }
+.heart { width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.6); } .heart svg { width: 22px; height: 22px; fill: none; } .heart[aria-pressed="true"] { color: #fff; } .heart[aria-pressed="true"] svg { fill: currentColor; }
+.tabs { display: flex; gap: 8px; margin: 0 0 14px; } .tabs button { min-height: 44px; padding: 0 18px; border-radius: 99px; background: #262626; font-size: 15px; font-weight: 600; } .tabs button[aria-pressed="true"] { background: #fff; color: #000; }
+@media (prefers-reduced-motion: reduce) { .row { transition: none; } }
 .open { text-align: left; padding: 18px 0; } .open b { display: block; font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .open span, .note { font-size: 14px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; } .open span { display: block; margin-top: 5px; }
 .del { width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.55); } .del svg { width: 18px; height: 18px; }
@@ -34,7 +41,7 @@ li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: cen
 h2 { font-size: 22px; letter-spacing: -.02em; margin: 40px 0 14px; }
 #film { display: grid; place-items: center; text-decoration: none; width: 100%; max-width: 600px; min-height: 54px; border-radius: 99px; background: #fff; color: #000; font-weight: 600; font-size: 17px; } #film:not([hidden]) + #new { background: #262626; color: #fff; }
 #review { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) 0 calc(16px + env(safe-area-inset-bottom, 0px)); } #review .screen { position: relative; flex: 1 1 0; min-height: 0; padding: 0; } #review video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-#other { display: grid; place-items: center; min-height: 44px; margin: 0 20px 8px; font-size: 15px; color: #fff; } #review p { margin: 12px 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,.75); } #review div:not(.screen) { display: flex; gap: 10px; padding: 0 16px; } #review button { flex: 1; min-height: 52px; border-radius: 99px; background: #262626; font-weight: 600; } #review #save { flex: 1.6; background: #fff; color: #000; } #review #trash { flex: 0 0 52px; display: grid; place-items: center; } #trash svg { width: 20px; }
+#other { display: grid; place-items: center; min-height: 44px; margin: 0 20px 8px; font-size: 15px; color: #fff; } #review p { margin: 12px 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,.75); } #review div:not(.screen) { display: flex; gap: 10px; padding: 0 16px; } #review button { flex: 1; min-height: 52px; border-radius: 99px; background: #262626; font-weight: 600; } #review #save { flex: 1.6; background: #fff; color: #000; } #review #trash, #review #love { flex: 0 0 52px; display: grid; place-items: center; } #trash svg { width: 20px; }
 </style>
 </head>
 <body>
@@ -43,45 +50,63 @@ h2 { font-size: 22px; letter-spacing: -.02em; margin: 40px 0 14px; }
   <p id="empty" hidden>Add a script, then tap it to read it full screen.</p>
   <ul id="list"></ul>
   <p class="note" id="note"></p>
-  <section id="takesBox" hidden><h2>Takes</h2><ul id="takes"></ul></section>
+  <section id="takesBox" hidden><h2>Takes</h2><div class="tabs"><button id="tabAll" aria-pressed="true">All</button><button id="tabFav" aria-pressed="false">Favourites</button></div><ul id="takes"></ul><p class="note" id="noFav" hidden>Tap the heart on a take to keep it here.</p></section>
   <p class="note" id="version"></p>
   <button class="note" id="report" hidden>Send a problem report</button>
 </main>
 <div class="foot">
-  <div id="undo" role="status" hidden><span>Script deleted</span><button id="undoBtn">Undo</button></div>
+  <div id="undo" role="status" hidden><span id="undoText"></span><button id="undoBtn">Undo</button></div>
   <a id="film" hidden target="_blank" rel="noopener">Film with my camera</a>
   <button id="new">New script</button>
 </div>
 <div id="layer"></div>
 <div id="review" hidden><div class="screen"><video id="playback" controls playsinline disablepictureinpicture></video></div><p id="hint" role="status"></p><a id="other" hidden>Save it another way</a>
-  <div><button id="trash" aria-label="Delete this take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button><button id="again">Film again</button><button id="save">Save video</button></div></div>
-<script src="teleprompter.js?v=8"></script>
-<script src="camera.js?v=8"></script>
+  <div><button id="trash" aria-label="Delete this take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button><button class="heart" id="love" aria-label="Favourite" aria-pressed="false"></button><button id="again">Film again</button><button id="save">Save video</button></div></div>
+<script src="teleprompter.js?v=9"></script>
+<script src="camera.js?v=9"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 /* Scripts live in the page's database ("scripts"), so they follow the account to any device.
    A copy stays on the phone: the list opens at once, and edits made offline (dirty) are sent later. */
 let all = read('tp.scripts') || {}, col = null, ready = false;
 const live = () => Object.entries(all).filter(([, s]) => !s.gone).sort((a, b) => b[1].updated - a[1].updated);
-const VERSION = 8;                                                     // deploy.sh raises it
+const VERSION = 9;                                                     // deploy.sh raises it
 const CAMERA = 'https://anapaulahur.github.io/teleprompter/';                       // where the filming version lives: pages inside Claude cannot use the camera
 const inClaude = !!window.claude?.use, film = !inClaude && createCamera();
-const titleOf = t => (t.split('\n').map(l => l.replace(/^[#>\s*-]+|\*+/g, '').trim()).find(Boolean) || 'Untitled').slice(0, 120);
+const titleOf = s => s?.title || ((s?.text || '').split('\n').map(l => l.replace(/^[#>\s*-]+|\*+/g, '').trim()).find(Boolean) || 'Untitled').slice(0, 120);
 const day = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 function draw() {
   keep('tp.scripts', all);
   const rows = live();
   $('list').replaceChildren(...rows.map(([id, s]) => {
     const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button'), b = document.createElement('b'), m = document.createElement('span');
-    open.className = 'open'; b.textContent = titleOf(s.text); m.textContent = prompter.estimate(s.text) + ' · ' + day(s.updated); open.append(b, m); open.onclick = () => show(id);
+    open.className = 'open'; b.textContent = titleOf(s); m.textContent = [prompter.estimate(s.text) || 'No text yet', day(s.updated)].join(' · '); open.append(b, m); open.onclick = () => show(id);
     del.className = 'del'; del.setAttribute('aria-label', 'Delete ' + b.textContent); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; del.onclick = () => remove(id);
-    li.append(open, del); return li;
+    slide(li, [open, del], b.textContent, () => remove(id)); return li;
   }));
   $('empty').hidden = !!rows.length || !ready; link();
+}
+/* ---- swipe a row to the left: a little shows Delete, all the way deletes at once ---- */
+let slid = null;
+function slide(li, parts, name, wipe) {
+  const row = document.createElement('div'), b = document.createElement('button'); row.className = 'row'; row.append(...parts);
+  b.className = 'wipe'; b.textContent = 'Delete'; b.setAttribute('aria-label', 'Delete ' + name); b.tabIndex = -1; b.onclick = () => { slid = null; wipe(); }; li.append(b, row); to.row = row;
+  let x0 = null, y0 = 0, from = 0, x = 0, going = false, moved = false;
+  function to(v) { x = v; row.style.transform = v ? `translateX(${v}px)` : ''; if (v) li.classList.add('swiped'); else setTimeout(() => { if (!x) li.classList.remove('swiped'); }, 230); }
+  row.addEventListener('pointerdown', e => { if (e.button) return; moved = false; if (slid && !slid.row.isConnected) slid = null; if (slid && slid !== to) { slid(0); slid = null; moved = true; return; } x0 = e.clientX; y0 = e.clientY; from = x; going = false; });
+  row.addEventListener('pointermove', e => {
+    if (x0 === null) return; const dx = e.clientX - x0;
+    if (!going) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; going = moved = true; row.setPointerCapture(e.pointerId); row.classList.add('drag'); }
+    to(Math.min(0, from + dx));
+  });
+  const end = e => { if (x0 === null) return; x0 = null; row.classList.remove('drag'); if (!going) { if (x && e.type === 'pointerup') { moved = true; to(0); slid = null; } return; }
+    if (e.type === 'pointerup' && x < -li.clientWidth * .6) { to(-li.clientWidth); slid = null; setTimeout(wipe, 180); } else if (x < -44) { to(-96); slid = to; } else { to(0); slid = null; } };
+  row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
+  row.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);   // the end of a swipe is not a tap
 }
 const queue = {};
 function push(id) {                        // one write at a time per script
@@ -89,7 +114,7 @@ function push(id) {                        // one write at a time per script
   queue[id] = (queue[id] || Promise.resolve()).then(async () => {
     const s = all[id]; if (!s?.dirty) return;
     try {
-      s.gone ? await col.doc(id).delete() : await col.doc(id).set({ text: s.text, updated: s.updated });
+      s.gone ? await col.doc(id).delete() : await col.doc(id).set({ text: s.text, updated: s.updated, ...(s.title ? { title: s.title } : {}) });
       if (all[id] === s) { if (s.gone) delete all[id]; else delete s.dirty; keep('tp.scripts', all); }
       note('');
     } catch (e) { note('Not saved to your account yet. It is kept on this phone.'); }
@@ -98,20 +123,28 @@ function push(id) {                        // one write at a time per script
 function put(id, s) { all[id] = { ...s, updated: Date.now(), dirty: true }; draw(); push(id); }
 const note = t => { $('note').textContent = t; };
 
-let undoT, last;
-function remove(id) {
-  last = [id, all[id]]; put(id, { text: all[id].text, gone: true });
-  $('undo').hidden = false; clearTimeout(undoT); undoT = setTimeout(() => { $('undo').hidden = true; }, 7000);
+// one Undo at a time: what was deleted before it is then gone for good
+let undoT, back = null, forget = null;
+function undoable(text, undo, done) {
+  clearTimeout(undoT); forget?.(); back = undo; forget = done || null; $('undoText').textContent = text; $('undo').hidden = false;
+  undoT = setTimeout(() => { $('undo').hidden = true; const f = forget; back = forget = null; f?.(); }, 7000);
 }
-$('undoBtn').onclick = () => { $('undo').hidden = true; put(last[0], { text: last[1].text }); };
+$('undoBtn').onclick = () => { clearTimeout(undoT); $('undo').hidden = true; const b = back; back = forget = null; b?.(); };
+function remove(id) { const was = all[id]; put(id, { text: was.text, title: was.title, gone: true }); undoable('Script deleted', () => put(id, { text: was.text, title: was.title })); }
 
-function show(id, draft) {
-  if (film) film.title = () => titleOf(all[id]?.text || '');
+let later;
+function show(id) {
+  if (film) film.title = () => titleOf(all[id]);
+  let safe = true;
   prompter.open(all[id]?.text || '', {
-    note: 'saves on Done', draft, film: film || undefined,
-    onSave: t => { if (!t) return all[id] && remove(id); id ||= 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); put(id, { text: t }); },
-    onDraft: t => keep('tp.draft', t == null ? null : { id, text: t }),     // typing survives a phone call or a reload
-    onClose: () => { draw(); drawTakes(); } });
+    auto: true, film: film || undefined, title: () => all[id]?.title || '', note: () => id ? (safe ? 'Saved' : 'Not saved: this phone is full') : '',
+    onSave: (text, title) => {                // every letter is kept at once; only deleting the script removes it
+      text = text.trim() ? text : all[id]?.text || ''; title = title.trim();
+      if (id ? text === all[id].text && title === (all[id].title || '') : !text && !title) return;
+      if (!id) { id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); navigator.storage?.persist?.().catch(() => {}); }
+      all[id] = { text, title, updated: Date.now(), dirty: true }; safe = keep('tp.scripts', all); clearTimeout(later); later = setTimeout(() => { draw(); push(id); }, 600);
+    },
+    onClose: () => { clearTimeout(later); draw(); if (id) push(id); drawTakes(); } });
 }
 $('new').onclick = () => show(null);
 addEventListener('keydown', e => { if (prompter.isOpen) prompter.key(e); });
@@ -141,26 +174,56 @@ document.addEventListener('visibilitychange', update);
 const bytes = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
 const store = () => new Promise((ok, no) => { const r = indexedDB.open('teleprompter', 1); r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const takesDo = async (mode, fn) => { const db = await store(); return new Promise((ok, no) => { const t = db.transaction('takes', mode), r = fn(t.objectStore('takes')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
-let take = null;
+// covers, hearts and "just deleted" sit in a store of their own, so the videos themselves are never rewritten
+const marksDo = async (mode, fn) => { const db = await new Promise((ok, no) => { const r = indexedDB.open('teleprompter-marks', 1); r.onupgradeneeded = () => r.result.createObjectStore('marks', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return new Promise((ok, no) => { const t = db.transaction('marks', mode), r = fn(t.objectStore('marks')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
+let marks = {}, onlyFav = false;
+const marksReady = film ? marksDo('readonly', s => s.getAll()).then(l => { for (const m of l) marks[m.id] = m; }).catch(() => {}) : null;
+const mark = (id, o) => { marks[id] = { ...marks[id], ...o, id }; return marksDo('readwrite', s => s.put(marks[id])).catch(() => note('That could not be kept on this phone.')); };
+const erase = async id => { await takesDo('readwrite', s => s.delete(id)); delete marks[id]; await marksDo('readwrite', s => s.delete(id)).catch(() => {}); };
+async function removeTake(id) { await mark(id, { gone: true }); drawTakes(); undoable('Take deleted', async () => { await mark(id, { gone: false }); drawTakes(); }, () => erase(id).catch(() => {})); }
+const HEART = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.3S3.6 15.4 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6.1-8.4 11-8.4 11z"/></svg>';
+const heart = (b, id) => { b.className = 'heart'; b.innerHTML = HEART; b.setAttribute('aria-label', 'Favourite'); b.setAttribute('aria-pressed', !!marks[id]?.fav); b.onclick = async () => { const on = !marks[id]?.fav; b.setAttribute('aria-pressed', on); await mark(id, { fav: on }); if ($('review').hidden) drawTakes(); }; return b; };
+for (const [tab, fav] of [['tabAll', false], ['tabFav', true]]) $(tab).onclick = () => { onlyFav = fav; drawTakes(); };
+const picture = src => { const i = new Image(); i.alt = ''; i.draggable = false; i.src = src; return i; };
+// takes filmed before covers existed get theirs here, one after the other
+const tried = new Set(); let covering = false;
+async function coverOld(rows) {
+  if (covering) return; covering = true;
+  for (const t of rows) {
+    if (marks[t.id]?.cover || tried.has(t.id) || prompter.isOpen || !$('review').hidden) continue; tried.add(t.id);
+    const v = document.createElement('video'), url = URL.createObjectURL(t.blob); v.muted = v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;bottom:0;right:0;pointer-events:none'; document.body.append(v);
+    const src = await new Promise(ok => { const stop = setTimeout(() => ok(''), 6000), end = s => { clearTimeout(stop); ok(s); }; v.onerror = () => end(''); v.ontimeupdate = () => { if (v.currentTime > Math.min(.6, t.secs / 3) && v.readyState >= 2) end(film.square(v)); }; v.src = url; v.play().catch(() => { v.currentTime = Math.min(1, t.secs / 2); }); });
+    v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url);
+    if (src) { await mark(t.id, { cover: src }); document.querySelector(`[data-cover="${t.id}"]`)?.replaceChildren(picture(src)); }
+  }
+  covering = false;
+}
+let take = null, turn = 0;
 async function drawTakes() {
-  const rows = film ? (await takesDo('readonly', s => s.getAll()).catch(() => [])).sort((a, b) => b.at - a.at) : [];
-  $('takesBox').hidden = !rows.length;
+  const me = ++turn; await marksReady; const every = film ? (await takesDo('readonly', s => s.getAll()).catch(() => [])).filter(t => !marks[t.id]?.gone).sort((a, b) => b.at - a.at) : [];
+  if (me !== turn) return; const favs = every.filter(t => marks[t.id]?.fav), rows = onlyFav ? favs : every;
+  $('takesBox').hidden = !every.length; $('noFav').hidden = !onlyFav || !!favs.length;
+  $('tabAll').setAttribute('aria-pressed', !onlyFav); $('tabFav').setAttribute('aria-pressed', onlyFav); $('tabFav').textContent = 'Favourites' + (favs.length ? ` ${favs.length}` : '');
   $('takes').replaceChildren(...rows.map(t => {
-    const li = document.createElement('li'), open = document.createElement('button'), b = document.createElement('b'), m = document.createElement('span');
-    open.className = 'open'; b.textContent = t.title; m.textContent = `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · ${new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`; open.append(b, m); open.onclick = () => review(t, true); li.append(open); return li;
+    const li = document.createElement('li'), open = document.createElement('button'), b = document.createElement('b'), m = document.createElement('span'), c = document.createElement('button');
+    c.className = 'cover'; c.dataset.cover = t.id; c.setAttribute('aria-label', 'Play ' + t.title); if (marks[t.id]?.cover) c.append(picture(marks[t.id].cover)); else c.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    open.className = 'open'; b.textContent = t.title; m.textContent = `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · ${new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`; open.append(b, m); c.onclick = open.onclick = () => review(t, true);
+    slide(li, [c, open, heart(document.createElement('button'), t.id)], t.title, () => removeTake(t.id)); return li;
   }));
+  coverOld(every);
 }
 function review(t, stored) {
-  take = t; ready2save = fileOf(t); $('other').hidden = !(stored && navigator.serviceWorker?.controller); $('other').href = `save/${t.id}/${encodeURIComponent(ready2save.name)}`;
+  take = t; heart($('love'), t.id); $('love').hidden = !stored; ready2save = fileOf(t); $('other').hidden = !(stored && navigator.serviceWorker?.controller); $('other').href = `save/${t.id}/${encodeURIComponent(ready2save.name)}`;
   const v = $('playback'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(t.blob);
   $('hint').textContent = stored ? `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · also kept under Takes` : 'This phone has no room to keep it here. Save the video before you leave.';
   $('again').textContent = prompter.isOpen ? 'Film again' : 'Close'; $('review').hidden = false;
 }
 function leave() { const v = $('playback'); v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); $('review').hidden = true; take = null; prompter.rewind(); drawTakes(); }
-if (film) film.onTake = async ({ blob, secs, title, why }) => {
+if (film) film.onTake = async ({ blob, secs, title, cover, why }) => {
   const t = { id: 't' + Date.now(), at: Date.now(), title, secs, blob };
   navigator.storage?.persist?.().catch(() => {});
   let stored = true; try { await takesDo('readwrite', s => s.put(t)); } catch { stored = false; }
+  if (stored && cover) await mark(t.id, { cover });
   review(t, stored); if (why) $('hint').textContent = why + ($('hint').textContent ? ' It is kept under Takes.' : '');
 };
 $('again').onclick = leave;
@@ -185,7 +248,7 @@ if (film) { $('report').hidden = false; $('report').onclick = async () => {
 let sure;
 $('trash').onclick = async () => {               // second tap deletes
   if (!sure) { $('hint').textContent = 'Tap the bin again to delete this take.'; sure = setTimeout(() => { sure = 0; }, 4000); return; }
-  clearTimeout(sure); sure = 0; const id = take.id; await takesDo('readwrite', s => s.delete(id)).catch(() => {}); leave();
+  clearTimeout(sure); sure = 0; const id = take.id; await erase(id).catch(() => {}); leave();
 };
 
 /* ---- scripts travel from the private Claude page inside the link itself (after the #, which no server sees) ---- */
@@ -197,7 +260,7 @@ async function receive() {
   history.replaceState(null, '', location.pathname);
   try {
     let n = 0;
-    for (const [id, text, updated] of await unpack(m[1])) if (/^[\w-]{1,60}$/.test(id) && typeof text === 'string' && !(all[id]?.updated >= updated)) { all[id] = { text, updated: +updated || Date.now() }; n++; }
+    for (const [id, text, updated, title] of await unpack(m[1])) if (/^[\w-]{1,60}$/.test(id) && typeof text === 'string' && !(all[id]?.updated >= updated)) { all[id] = { text, title: typeof title === 'string' ? title.slice(0, 120) : '', updated: +updated || Date.now() }; n++; }
     ready = true; draw(); note(n ? `${n} script${n > 1 ? 's' : ''} added.` : 'Your scripts are up to date.');
   } catch { note('The scripts in that link could not be read.'); }
 }
@@ -205,12 +268,12 @@ addEventListener('hashchange', receive);
 let linkT;
 function link() {
   if (!inClaude) return;
-  clearTimeout(linkT); linkT = setTimeout(async () => { $('film').href = CAMERA + '#s=' + await pack(live().map(([id, s]) => [id, s.text, s.updated])); $('film').hidden = false; }, 100);
+  clearTimeout(linkT); linkT = setTimeout(async () => { $('film').href = CAMERA + '#s=' + await pack(live().map(([id, s]) => [id, s.text, s.updated, s.title || ''])); $('film').hidden = false; }, 100);
 }
 
 ready = live().length > 0; draw();
-const d = read('tp.draft'); if (d?.text) show(d.id, d.text);
-drawTakes(); receive(); update();
+const d = read('tp.draft'); if (d?.text) put(d.id || 's' + Date.now().toString(36), { text: d.text, title: all[d.id]?.title }); keep('tp.draft', null);   // typing left over from an older version
+marksReady?.then(() => { for (const m of Object.values(marks)) if (m.gone) erase(m.id).catch(() => {}); }); drawTakes(); receive(); update();
 if (!inClaude && !navigator.mediaDevices?.getUserMedia) note('To film, open this page in Safari or Chrome.');
 if (!inClaude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -222,7 +285,7 @@ const slow = setTimeout(() => { ready = true; draw(); note('Your saved scripts h
   col = db.collection('scripts');
   col.onSnapshot(snap => {
     const next = {}, sure = !snap.metadata.fromCache;
-    for (const doc of snap.docs) { const v = doc.data(); if (typeof v.text === 'string') next[doc.id] = { text: v.text, updated: +v.updated || 0 }; }
+    for (const doc of snap.docs) { const v = doc.data(); if (typeof v.text === 'string') next[doc.id] = { text: v.text, title: typeof v.title === 'string' ? v.title : '', updated: +v.updated || 0 }; }
     for (const [id, s] of Object.entries(all)) if (s.dirty ? !(next[id]?.updated > s.updated) : !sure && !next[id]) next[id] = s;
     all = next;
     if (sure) { clearTimeout(slow); ready = true; note(''); for (const id in all) if (all[id].dirty) push(id); }
