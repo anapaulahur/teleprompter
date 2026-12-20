@@ -82,7 +82,7 @@
 .tp-hold { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); } @media (max-height: 480px) { .tp-hold { bottom: 170px; } }
 /* the box is dragged anywhere before filming; away from the top it gets its own panel */
 .cam .tp-stage { top: var(--tpy, 0px); } .cam.editing .tp-stage { top: 0; }
-.cam:not(.rec) .tp-text { touch-action: none; overflow: hidden; cursor: grab; }
+.cam .tp-text { touch-action: none; overflow: hidden; }
 .cam.moved .tp-stage { background: none; } .cam.moved .tp-stage::before { content: ""; position: absolute; top: env(safe-area-inset-top, 0px); bottom: 0; left: calc((100% - var(--tpw)) / 2 + var(--tpx, 0px) - 10px); width: calc(var(--tpw) + 20px); border-radius: 22px; background: rgba(0,0,0,var(--shade)); } .cam.editing .tp-stage::before { display: none; }
 .cam.moved .tp-text { padding-top: 10px; } .cam.moving .tp-stage::before, .cam.moving.moved .tp-stage::before { outline: 2px solid rgba(255,255,255,.8); }
 .cam .tp-r1 { gap: 4px; } .cam.rec .tp-r1, .cam.playing .tp-r1 { gap: 22px; }
@@ -90,8 +90,13 @@
 .cam .tp-ctrl, .cam.playing .tp-ctrl, .cam.playing .tp-ctrl:hover { flex: none; gap: 12px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 /* the swipe while filming is ours alone: the phone's own scrolling would interrupt it */
 .cam .tp-text, .cam .tp-text * { touch-action: none; } .cam.rec .tp-text { overflow: hidden; }
-.cam.rec .tp-grip { pointer-events: none; opacity: .25; } .cam.rec, .cam.rec .tp-stage, .cam.rec .tp-count { touch-action: none; }
+ .cam.rec, .cam.rec .tp-stage, .cam.rec .tp-count { touch-action: none; }
 /* picture: the whole screen, behind everything, and never clipped or shrunk by the page */
 .tp-view { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: max(100%, 100lvh); overflow: hidden; background: #000; pointer-events: none; }
 .cam .tp-cam { position: absolute; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: none; max-height: none; object-fit: cover; } .cam.editing .tp-view { display: none; }
 .cam .tp-ctrl, .cam.playing .tp-ctrl, .cam.playing .tp-ctrl:hover { background: linear-gradient(transparent, rgba(0,0,0,.55) 40%); }
+/* handles outside the text, so a finger on the text always scrolls it */
+.cam .tp-stage { overflow: visible; } .cam .tp-grip { bottom: -40px; width: 72px; height: 44px; opacity: 1; } .cam .tp-grip span { display: none; }
+.cam .tp-grip svg { width: 20px; height: 20px; box-sizing: content-box; padding: 7px 14px; border-radius: 99px; background: rgba(30,30,30,.6); color: #fff; }
+.tp-corner { position: absolute; bottom: -46px; left: min(calc(50% + var(--tpw) / 2 + var(--tpx, 0px) - 26px), calc(100% - 46px)); width: 46px; height: 46px; display: grid; place-items: start center; color: #fff; touch-action: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); } .tp-corner svg { width: 24px; height: 24px; stroke-width: 2.6; }
+.cam.playing .tp-corner { opacity: .4; } .cam.editing .tp-corner { display: none; }
