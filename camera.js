@@ -1,22 +1,32 @@
 /* The camera behind the teleprompter: your picture full screen, recorded (without the text) while you read.
    const film = createCamera(); film.title = () => name; film.onTake = ({ blob, secs, title }) => {}; prompter.open(text, { film, ... }) */
 function createCamera() {
-  let stream = null, rec = null, tp = null, facing = 'user', started = 0, timer = 0, asking = null;
+  let stream = null, rec = null, tp = null, facing = 'user', started = 0, timer = 0, asking = null, why = null;
   const view = document.createElement('video'); view.className = 'tp-cam'; view.muted = true; view.autoplay = true; view.playsInline = true; view.setAttribute('playsinline', ''); view.setAttribute('webkit-playsinline', '');
-  // the picture always covers the whole screen. Its size is worked out here, not left to the browser, and checked all the time
-  const frame = document.createElement('div'); frame.className = 'tp-view'; frame.append(view);
-  function cover() {
+  /* ---- what happened, in short: kept on the phone, sent only when she chooses to ---- */
+  const log = (what, more = '') => { try { const l = JSON.parse(localStorage.getItem('tp.log') || '[]'); l.push(`${new Date().toTimeString().slice(0, 8)} ${what} ${more}`.trim()); localStorage.setItem('tp.log', JSON.stringify(l.slice(-150))); } catch {} };
+  const sizes = () => `page ${innerWidth}x${innerHeight} screen ${screen.width}x${screen.height} zoom ${(window.visualViewport?.scale || 1).toFixed(2)} camera ${view.videoWidth}x${view.videoHeight} element ${view.clientWidth}x${view.clientHeight}`;
+  /* ---- the picture: each camera frame is drawn here, filling the whole screen. Left to itself an iPhone sometimes shows the video whole, small and centred ---- */
+  const frame = document.createElement('div'), paper = document.createElement('canvas'), pen = paper.getContext('2d', { alpha: false }); frame.className = 'tp-view'; paper.className = 'tp-paper'; frame.append(view, paper);
+  let fw = 0, fh = 0, lastDraw = 0, drawing = 0;
+  const onFrame = (now, m) => { if (m.width !== fw || m.height !== fh) { if (fw) log('frame size changed', `${fw}x${fh} to ${m.width}x${m.height}, ${sizes()}`); fw = m.width; fh = m.height; } view.requestVideoFrameCallback(onFrame); };
+  if (view.requestVideoFrameCallback) view.requestVideoFrameCallback(onFrame);
+  function paint(now) {
+    if (!tp) { drawing = 0; return; } drawing = requestAnimationFrame(paint); if (now - lastDraw < 30 || view.readyState < 2) return; lastDraw = now;
     const W = frame.clientWidth, H = frame.clientHeight, w = view.videoWidth, h = view.videoHeight; if (!W || !H || !w || !h) return;
-    const k = Math.max(W / w, H / h), px = [w * k, h * k, (W - w * k) / 2, (H - h * k) / 2].map(n => Math.round(n) + 'px'); ['width', 'height', 'left', 'top'].forEach((n, i) => { if (view.style[n] !== px[i]) view.style[n] = px[i]; });
+    const d = Math.min(2, devicePixelRatio || 1), cw = Math.round(W * d), ch = Math.round(H * d); if (paper.width !== cw || paper.height !== ch) { paper.width = cw; paper.height = ch; }
+    const k = Math.max(cw / w, ch / h), dw = w * k, dh = h * k; pen.setTransform(facing === 'user' ? -1 : 1, 0, 0, 1, facing === 'user' ? cw : 0, 0); pen.drawImage(view, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
   }
-  for (const e of ['loadedmetadata', 'resize', 'playing']) view.addEventListener(e, cover); addEventListener('resize', cover); setInterval(() => { if (tp) cover(); }, 500);
+  view.addEventListener('resize', () => log('camera size', sizes()));
+  addEventListener('resize', () => { if (tp) log('page size', sizes()); }); window.visualViewport?.addEventListener('resize', () => { if (tp && visualViewport.scale !== 1) log('zoomed', sizes()); });
+  addEventListener('error', e => log('error', e.message)); addEventListener('unhandledrejection', e => log('error', e.reason?.message || e.reason));
   // the picture never leaves the page as a small floating window, and never stays frozen
   view.disablePictureInPicture = true; view.setAttribute('disablepictureinpicture', ''); view.setAttribute('disableremoteplayback', '');
-  view.addEventListener('webkitpresentationmodechanged', () => { if (view.webkitPresentationMode !== 'inline') view.webkitSetPresentationMode('inline'); });
-  view.addEventListener('pause', () => { if (tp && stream && document.visibilityState === 'visible') view.play().catch(() => {}); });
+  view.addEventListener('webkitpresentationmodechanged', () => { log('presentation', view.webkitPresentationMode); if (view.webkitPresentationMode !== 'inline') view.webkitSetPresentationMode('inline'); });
+  view.addEventListener('pause', () => { if (tp) log('picture paused'); if (tp && stream && document.visibilityState === 'visible') view.play().catch(() => {}); });
   // phone upright but the camera hands over a sideways picture: ask for a vertical one, so the take is never a small strip
-  const upright = () => { const t = stream?.getVideoTracks()[0]; if (t && !film.on && innerHeight > innerWidth && view.videoWidth > view.videoHeight) t.applyConstraints({ width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 }, frameRate: { ideal: 30 } }).catch(() => {}); };
-  view.addEventListener('loadedmetadata', upright); view.addEventListener('resize', upright);
+  const upright = () => { const t = stream?.getVideoTracks()[0]; if (t && !t.fixed && !film.on && innerHeight > innerWidth && view.videoWidth > view.videoHeight) t.fixed = log('asked for upright', sizes()) || true, t.applyConstraints({ width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 }, frameRate: { ideal: 30 } }).catch(() => {}); };
+  view.addEventListener('loadedmetadata', () => { log('camera on', sizes()); upright(); });
   const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   /* ---- microphone: which one, and how loud ---- */
   const EXTERNAL = /dji|usb|wireless|lav/i; let ctx = null, ears = null, meterRaf = 0, inputs = '';
@@ -72,7 +82,7 @@ function createCamera() {
         if (want && s.getAudioTracks()[0]?.label !== want.label) { s.getTracks().forEach(t => t.stop()); s = await ask({ ...sound, deviceId: { exact: want.deviceId } }).catch(() => ask(sound)); }
         if (!tp) return s.getTracks().forEach(t => t.stop());
         stream = s; view.srcObject = s; view.classList.toggle('front', facing === 'user'); view.play().catch(() => {}); listen(); showMics();
-        for (const t of s.getTracks()) t.addEventListener('ended', () => { if (stream === s) { film.stop(); say('The camera was interrupted.', true); } });
+        for (const t of s.getTracks()) { t.addEventListener('mute', () => log(t.kind + ' muted')); t.addEventListener('unmute', () => log(t.kind + ' back')); t.addEventListener('ended', () => { if (stream === s) { log(t.kind + ' ended by the phone'); film.stop('The iPhone stopped the ' + (t.kind === 'audio' ? 'microphone' : 'camera') + ', so this take ended here.'); say('The camera was interrupted.', true); } }); }
       } catch (e) {
         say(e.name === 'NotAllowedError' ? 'Allow the camera and the microphone for this page, then try again.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it, then try again.' : 'No camera was found.', true);
       }
@@ -81,7 +91,7 @@ function createCamera() {
   const tickClock = () => { const c = tp?.querySelector('#tpClock'); if (c) c.textContent = prompter.clock((performance.now() - started) / 1000); };
   const film = {
     on: false, get ready() { return !!stream; }, retry: open, title: () => 'Take', onTake: null,
-    attach(el) { tp = el; el.classList.add('cam'); el.classList.toggle('rec', film.on); el.prepend(frame); cover(); if (!stream) open(); else { view.play().catch(() => {}); listen(); showMics(); } },
+    attach(el) { tp = el; el.classList.add('cam'); el.classList.toggle('rec', film.on); el.prepend(frame); if (!drawing) drawing = requestAnimationFrame(paint); if (!stream) open(); else { view.play().catch(() => {}); listen(); showMics(); } },
     detach() { film.stop(); tp = null; close(); },
     flip() { if (film.on) return; facing = facing === 'user' ? 'environment' : 'user'; open(); },
     start() {
@@ -90,17 +100,17 @@ function createCamera() {
       try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192e3 }); } catch { return say('This browser cannot record video.'); }
       const r = rec; let from = performance.now();
       r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
-      r.onerror = () => film.stop();
-      r.onstop = () => { const secs = (performance.now() - from) / 1000; ended(); if (!parts.length) say('Nothing was recorded. Close the app completely, open it again and retry.'); else film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title }); };
+      r.onerror = e => film.stop('The recording failed (' + (e.error?.name || 'unknown') + '), so this take ended here.'); why = null;
+      r.onstop = () => { const secs = (performance.now() - from) / 1000; const reason = why === null ? 'The iPhone ended this recording by itself.' : why; log('recording stopped', `${secs.toFixed(1)}s ${reason || 'by you'} ${r.mimeType} ${parts.reduce((n, p) => n + p.size, 0)} bytes, ${sizes()}`); ended(); if (!parts.length) say('Nothing was recorded. Close the app completely, open it again and retry.'); else film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title, why: reason }); };
       try { r.start(1000); } catch { rec = null; return say('The recording did not start. Close the app completely and open it again.'); }
-      started = from; film.on = true; tp.classList.add('rec'); tickClock(); timer = setInterval(tickClock, 250);
+      started = from; film.on = true; log('recording', `${type} ${sizes()}`); tp.classList.add('rec'); tickClock(); timer = setInterval(tickClock, 250);
     },
-    stop() { if (rec && rec.state !== 'inactive') rec.stop(); },
+    stop(reason = '') { if (rec && why === null) why = reason; if (rec && rec.state !== 'inactive') rec.stop(); },
   };
   function ended() { rec = null; film.on = false; clearInterval(timer); tp?.classList.remove('rec'); prompter.hold(); }
   // leaving the app stops the camera: finish the take, so nothing is lost, and wake the camera on return
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') film.stop();
+    if (tp) log(document.visibilityState, sizes()); if (document.visibilityState === 'hidden') film.stop('The app was left or the screen went off, so this take ended here.');
     else if (tp && (!stream || stream.getVideoTracks()[0]?.readyState !== 'live')) open(); else if (tp) view.play().catch(() => {});
   });
   return film;

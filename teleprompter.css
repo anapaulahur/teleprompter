@@ -100,3 +100,4 @@
 .cam .tp-grip svg { width: 20px; height: 20px; box-sizing: content-box; padding: 7px 14px; border-radius: 99px; background: rgba(30,30,30,.6); color: #fff; }
 .tp-corner { position: absolute; bottom: -46px; left: min(calc(50% + var(--tpw) / 2 + var(--tpx, 0px) - 26px), calc(100% - 46px)); width: 46px; height: 46px; display: grid; place-items: start center; color: #fff; touch-action: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); } .tp-corner svg { width: 24px; height: 24px; stroke-width: 2.6; }
 .cam.playing .tp-corner { opacity: .4; } .cam.editing .tp-corner { display: none; }
+.tp-paper { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .cam .tp-view .tp-cam { inset: 0; width: 100%; height: 100%; }
