@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teleprompter</title>
+<meta name="claude:search" content="A teleprompter for filming, made for a phone. Keep a list of scripts and tap one: it lights up word by word at your reading speed. The filming version shows you full screen with the script over you and records while you read. Also known as a script reader or autocue. Change speed and text size, mirror the text, or edit the script without leaving.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="teleprompter.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Teleprompter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #000; color: #fff; font: 16px/1.45 'Helvetica Now Display', 'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+main { max-width: 640px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(120px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+h1 { font-size: 38px; line-height: 1.05; font-weight: 600; letter-spacing: -.03em; margin: 0 0 22px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border-top: 1px solid rgba(255,255,255,.14); }
+.open { text-align: left; padding: 18px 0; } .open b { display: block; font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.open span, .note { font-size: 14px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; } .open span { display: block; margin-top: 5px; }
+.del { width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.55); } .del svg { width: 18px; height: 18px; }
+#empty { font-size: 20px; line-height: 1.4; color: rgba(255,255,255,.6); max-width: 22em; margin: 0; }
+#note { margin: 18px 0 0; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #000 45%); display: grid; justify-items: center; gap: 12px; }
+#new { width: 100%; max-width: 600px; min-height: 54px; border-radius: 99px; background: #fff; color: #000; font-weight: 600; font-size: 17px; }
+#undo { display: flex; align-items: center; gap: 18px; background: #262626; border-radius: 99px; padding: 0 8px 0 18px; font-size: 15px; } #undo button { min-height: 44px; padding: 0 12px; font-weight: 600; } [hidden] { display: none !important; }
+h2 { font-size: 22px; letter-spacing: -.02em; margin: 40px 0 14px; }
+#film { display: grid; place-items: center; text-decoration: none; width: 100%; max-width: 600px; min-height: 54px; border-radius: 99px; background: #fff; color: #000; font-weight: 600; font-size: 17px; } #film:not([hidden]) + #new { background: #262626; color: #fff; }
+#review { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) 0 calc(16px + env(safe-area-inset-bottom, 0px)); } #review video { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+#review p { margin: 12px 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,.75); } #review div { display: flex; gap: 10px; padding: 0 16px; } #review button { flex: 1; min-height: 52px; border-radius: 99px; background: #262626; font-weight: 600; } #review #save { flex: 1.6; background: #fff; color: #000; } #review #trash { flex: 0 0 52px; display: grid; place-items: center; } #trash svg { width: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Teleprompter</h1>
+  <p id="empty" hidden>Add a script, then tap it to read it full screen.</p>
+  <ul id="list"></ul>
+  <p class="note" id="note"></p>
+  <section id="takesBox" hidden><h2>Takes</h2><ul id="takes"></ul></section>
+</main>
+<div class="foot">
+  <div id="undo" role="status" hidden><span>Script deleted</span><button id="undoBtn">Undo</button></div>
+  <a id="film" hidden target="_blank" rel="noopener">Film with my camera</a>
+  <button id="new">New script</button>
+</div>
+<div id="layer"></div>
+<div id="review" hidden><video id="playback" controls playsinline></video><p id="hint"></p>
+  <div><button id="trash" aria-label="Delete this take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button><button id="again">Film again</button><button id="save">Save video</button></div></div>
+<script src="teleprompter.js"></script>
+<script src="camera.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/* Scripts live in the page's database ("scripts"), so they follow the account to any device.
+   A copy stays on the phone: the list opens at once, and edits made offline (dirty) are sent later. */
+let all = read('tp.scripts') || {}, col = null, ready = false;
+const live = () => Object.entries(all).filter(([, s]) => !s.gone).sort((a, b) => b[1].updated - a[1].updated);
+const CAMERA = 'https://anapaulahur.github.io/teleprompter/';                       // where the filming version lives: pages inside Claude cannot use the camera
+const inClaude = !!window.claude?.use, film = !inClaude && createCamera();
+const titleOf = t => (t.split('\n').map(l => l.replace(/^[#>\s*-]+|\*+/g, '').trim()).find(Boolean) || 'Untitled').slice(0, 120);
+const day = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function draw() {
+  keep('tp.scripts', all);
+  const rows = live();
+  $('list').replaceChildren(...rows.map(([id, s]) => {
+    const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button'), b = document.createElement('b'), m = document.createElement('span');
+    open.className = 'open'; b.textContent = titleOf(s.text); m.textContent = prompter.estimate(s.text) + ' · ' + day(s.updated); open.append(b, m); open.onclick = () => show(id);
+    del.className = 'del'; del.setAttribute('aria-label', 'Delete ' + b.textContent); del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; del.onclick = () => remove(id);
+    li.append(open, del); return li;
+  }));
+  $('empty').hidden = !!rows.length || !ready; link();
+}
+const queue = {};
+function push(id) {                        // one write at a time per script
+  if (!col) return;
+  queue[id] = (queue[id] || Promise.resolve()).then(async () => {
+    const s = all[id]; if (!s?.dirty) return;
+    try {
+      s.gone ? await col.doc(id).delete() : await col.doc(id).set({ text: s.text, updated: s.updated });
+      if (all[id] === s) { if (s.gone) delete all[id]; else delete s.dirty; keep('tp.scripts', all); }
+      note('');
+    } catch (e) { note('Not saved to your account yet. It is kept on this phone.'); }
+  });
+}
+function put(id, s) { all[id] = { ...s, updated: Date.now(), dirty: true }; draw(); push(id); }
+const note = t => { $('note').textContent = t; };
+
+let undoT, last;
+function remove(id) {
+  last = [id, all[id]]; put(id, { text: all[id].text, gone: true });
+  $('undo').hidden = false; clearTimeout(undoT); undoT = setTimeout(() => { $('undo').hidden = true; }, 7000);
+}
+$('undoBtn').onclick = () => { $('undo').hidden = true; put(last[0], { text: last[1].text }); };
+
+function show(id, draft) {
+  if (film) film.title = () => titleOf(all[id]?.text || '');
+  prompter.open(all[id]?.text || '', {
+    note: 'saves on Done', draft, film: film || undefined,
+    onSave: t => { if (!t) return all[id] && remove(id); id ||= 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); put(id, { text: t }); },
+    onDraft: t => keep('tp.draft', t == null ? null : { id, text: t }),     // typing survives a phone call or a reload
+    onClose: () => { draw(); drawTakes(); } });
+}
+$('new').onclick = () => show(null);
+addEventListener('keydown', e => { if (prompter.isOpen) prompter.key(e); });
+
+// where the browser cannot hold the screen awake by itself, a tiny silent video does it
+let still;
+prompter.awakeFallback = on => {
+  if (!on) return still?.pause();
+  if (!still) { still = document.createElement('video'); still.src = 'awake.mp4'; still.loop = true; still.playsInline = true; still.style.cssText = 'position:fixed;width:1px;height:1px;opacity:.01;bottom:0;left:0;pointer-events:none'; document.body.append(still); }
+  still.play().catch(() => {});
+};
+
+/* ---- takes: every recording is stored on the phone the moment it stops, until it is deleted ---- */
+const bytes = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+const store = () => new Promise((ok, no) => { const r = indexedDB.open('teleprompter', 1); r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const takesDo = async (mode, fn) => { const db = await store(); return new Promise((ok, no) => { const t = db.transaction('takes', mode), r = fn(t.objectStore('takes')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
+let take = null;
+async function drawTakes() {
+  const rows = film ? (await takesDo('readonly', s => s.getAll()).catch(() => [])).sort((a, b) => b.at - a.at) : [];
+  $('takesBox').hidden = !rows.length;
+  $('takes').replaceChildren(...rows.map(t => {
+    const li = document.createElement('li'), open = document.createElement('button'), b = document.createElement('b'), m = document.createElement('span');
+    open.className = 'open'; b.textContent = t.title; m.textContent = `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · ${new Date(t.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`; open.append(b, m); open.onclick = () => review(t, true); li.append(open); return li;
+  }));
+}
+function review(t, stored) {
+  take = t; const v = $('playback'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(t.blob);
+  $('hint').textContent = stored ? `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · also kept under Takes` : 'This phone has no room to keep it here. Save the video before you leave.';
+  $('again').textContent = prompter.isOpen ? 'Film again' : 'Close'; $('review').hidden = false;
+}
+function leave() { const v = $('playback'); v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); $('review').hidden = true; take = null; prompter.rewind(); drawTakes(); }
+if (film) film.onTake = async ({ blob, secs, title }) => {
+  const t = { id: 't' + Date.now(), at: Date.now(), title, secs, blob };
+  navigator.storage?.persist?.().catch(() => {});
+  let stored = true; try { await takesDo('readwrite', s => s.put(t)); } catch { stored = false; }
+  review(t, stored);
+};
+$('again').onclick = leave;
+$('save').onclick = async () => {
+  const ext = take.blob.type.includes('mp4') ? 'mp4' : 'webm', name = take.title.replace(/[^\p{L}\p{N} ,-]+/gu, '').trim().slice(0, 60) || 'Take', f = new File([take.blob], `${name}.${ext}`, { type: take.blob.type.split(';')[0] });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') download(f); } } else download(f);
+};
+function download(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+let sure;
+$('trash').onclick = async () => {               // second tap deletes
+  if (!sure) { $('hint').textContent = 'Tap the bin again to delete this take.'; sure = setTimeout(() => { sure = 0; }, 4000); return; }
+  clearTimeout(sure); sure = 0; const id = take.id; await takesDo('readwrite', s => s.delete(id)).catch(() => {}); leave();
+};
+
+/* ---- scripts travel from the private Claude page inside the link itself (after the #, which no server sees) ---- */
+const pipe = async (data, t) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(t)).arrayBuffer());
+const pack = async o => { const u = await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw')); let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unpack = async s => JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'))));
+async function receive() {
+  const m = location.hash.match(/^#s=([\w-]+)$/); if (!m || inClaude) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    let n = 0;
+    for (const [id, text, updated] of await unpack(m[1])) if (/^[\w-]{1,60}$/.test(id) && typeof text === 'string' && !(all[id]?.updated >= updated)) { all[id] = { text, updated: +updated || Date.now() }; n++; }
+    ready = true; draw(); note(n ? `${n} script${n > 1 ? 's' : ''} added.` : 'Your scripts are up to date.');
+  } catch { note('The scripts in that link could not be read.'); }
+}
+addEventListener('hashchange', receive);
+let linkT;
+function link() {
+  if (!inClaude) return;
+  clearTimeout(linkT); linkT = setTimeout(async () => { $('film').href = CAMERA + '#s=' + await pack(live().map(([id, s]) => [id, s.text, s.updated])); $('film').hidden = false; }, 100);
+}
+
+ready = live().length > 0; draw();
+const d = read('tp.draft'); if (d?.text) show(d.id, d.text);
+drawTakes(); receive();
+if (!inClaude && !navigator.mediaDevices?.getUserMedia) note('To film, open this page in Safari or Chrome.');
+if (!inClaude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+if (inClaude) {
+const slow = setTimeout(() => { ready = true; draw(); note('Your saved scripts have not loaded yet. New ones are kept on this phone.'); }, 10000);
+(async () => {
+  const db = window.claude?.use ? await window.claude.use('db') : null;
+  if (!db) { clearTimeout(slow); ready = true; draw(); note('Scripts are kept on this phone only.'); return; }
+  col = db.collection('scripts');
+  col.onSnapshot(snap => {
+    const next = {}, sure = !snap.metadata.fromCache;
+    for (const doc of snap.docs) { const v = doc.data(); if (typeof v.text === 'string') next[doc.id] = { text: v.text, updated: +v.updated || 0 }; }
+    for (const [id, s] of Object.entries(all)) if (s.dirty ? !(next[id]?.updated > s.updated) : !sure && !next[id]) next[id] = s;
+    all = next;
+    if (sure) { clearTimeout(slow); ready = true; note(''); for (const id in all) if (all[id].dirty) push(id); }
+    draw();
+  }, () => { clearTimeout(slow); ready = true; draw(); note('Cannot reach your saved scripts. New ones are kept on this phone.'); col = null; });
+})();
+} else { ready = true; draw(); }
+}
+</script>
+</body>
+</html>
