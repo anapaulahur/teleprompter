@@ -19,8 +19,9 @@ function plainBar() { return `<div class="tp-ctrl">
     </div>`; }
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 function filmBar() { const sw = (id, on, l) => `<button class="tp-sw" id="${id}" aria-pressed="${!!on}">${l}</button>`; return `<p class="tp-hold" id="tpHold" role="status"></p><div class="tp-ctrl">
-      <div class="tp-panel" id="tpPanel" hidden><label>Text size<input type="range" id="tpSizer" min="22" max="72" step="2" value="${TP.size}"></label><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
+      <div class="tp-panel" id="tpPanel" hidden><label>Microphone<select id="tpMicPick"></select></label><label>Text size<input type="range" id="tpSizer" min="22" max="72" step="2" value="${TP.size}"></label><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
         <div>${sw("tpAlign", TP.align === "center", "Centred")}${sw("tpMirror", TP.mirror, "Mirror text")}${sw("tpBreath", TP.breath, "Natural pauses")}</div></div>
+      <div class="tp-mic" id="tpMic">${ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>')}<span class="tp-bar" role="meter" aria-label="Microphone level"><i></i><b></b></span><span id="tpMicName"></span></div>
       <div class="tp-r1"><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><input type="range" id="tpSpeed" min="1.2" max="5" step="0.1" value="${TP.wps}" aria-label="Speed"><button class="tpi" id="tpFast" aria-label="Faster">+</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span></div>
       <div class="tp-r2"><button class="tpi" id="tpClose" aria-label="Close">${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button><button class="tpi" id="tpEdit" aria-label="Edit the script">${ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>')}</button>
         <button class="tp-rec" id="tpPlay" aria-label="Record"><i></i></button>

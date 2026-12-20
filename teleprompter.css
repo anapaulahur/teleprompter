@@ -76,3 +76,9 @@
 .cam.rec .tp-r1, .cam.playing .tp-r1 { gap: 10px; } .tp-panel label + label { margin-top: 10px; }
 /* opened from its icon, an iPhone reports the page shorter than the screen: use the whole screen */
 @media (display-mode: standalone) { .tp.cam { bottom: auto; height: 100vh; height: 100lvh; } }
+/* microphone: level, loudest recent peak, name */
+.tp-mic { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; font-size: 13px; color: #fff; } .tp-mic svg { width: 18px; height: 18px; flex: none; } .tp-mic #tpMicName { flex: 0 1 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-bar { position: relative; flex: 1; height: 8px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.24); } .tp-bar i { position: absolute; inset: 0; background: #fff; border-radius: 8px; transform: scaleX(0); transform-origin: 0 50%; } .tp-bar b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -3px; background: #fff; }
+.tp-mic.hot .tp-bar i, .tp-mic.hot .tp-bar b { background: #ff3b30; } .tp-mic.hot #tpMicName, .tp-mic.silent #tpMicName { font-weight: 600; background: #ff3b30; border-radius: 99px; padding: 2px 10px; } .tp-mic.off .tp-bar { opacity: .3; }
+.tp-panel select { width: 100%; min-height: 44px; margin-top: 6px; border: 0; border-radius: 12px; padding: 0 12px; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 16px; } .tp-panel select option { color: #000; }
+.tp-hold { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); } @media (max-height: 480px) { .tp-hold { bottom: 170px; } }
