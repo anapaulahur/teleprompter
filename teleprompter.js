@@ -8,8 +8,8 @@ const plainScript = (t) => readable(t).replace(/^#{1,3}\s+/gm, "").replace(/^>\s
 const TP = { words: [], i: 0, playing: false, raf: 0, last: 0, acc: 0, wps: 2.7, size: 34, mirror: false, breath: true, scrollLock: false };
 const TP_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>', TP_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>';
 function tpPrefs() { try { return JSON.parse(localStorage.getItem("cutter.teleprompter") || "{}"); } catch { return {}; } }
-function tpSave() { try { localStorage.setItem("cutter.teleprompter", JSON.stringify({ wps: TP.wps, size: TP.size, align: TP.align, w: TP.w, x: TP.x, mirror: TP.mirror, breath: TP.breath, shade: TP.shade, h: TP.h })); } catch {} }
-function tpLayout() { const tx = $("#tpText"), tp = $("#tp"); if (!tx || !tp) return; if (TP.opt.film) TP.w = Math.min(86, TP.w); const room = Math.max(0, innerWidth * (1 - TP.w / 100) / 2 - 16); TP.x = Math.max(-room, Math.min(room, TP.x)); tp.style.setProperty("--tps", TP.size + "px"); tp.style.setProperty("--tpw", TP.w + "%"); tp.style.setProperty("--tpx", TP.x + "px"); tp.style.setProperty("--shade", TP.shade / 100); tp.style.setProperty("--tph", TP.h); TP.lines = null; fitLead(); tx.classList.toggle("center", TP.align === "center"); tx.classList.toggle("mirror", !!TP.mirror); const al = $("#tpAlign"); if (al && TP.opt.film) al.setAttribute("aria-pressed", TP.align === "center"); else if (al) al.innerHTML = TP.align === "center" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M8 12h8M6 17h12"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h12"/></svg>'; }
+function tpSave() { try { localStorage.setItem("cutter.teleprompter", JSON.stringify({ wps: TP.wps, size: TP.size, align: TP.align, w: TP.w, x: TP.x, mirror: TP.mirror, breath: TP.breath, shade: TP.shade, h: TP.h, top: TP.top })); } catch {} }
+function tpLayout() { const tx = $("#tpText"), tp = $("#tp"); if (!tx || !tp) return; if (TP.opt.film) TP.w = Math.min(86, TP.w); const room = Math.max(0, innerWidth * (1 - TP.w / 100) / 2 - (TP.opt.film ? 4 : 16)); TP.x = Math.max(-room, Math.min(room, TP.x)); tp.style.setProperty("--tps", TP.size + "px"); tp.style.setProperty("--tpw", TP.w + "%"); tp.style.setProperty("--tpx", TP.x + "px"); tp.style.setProperty("--shade", TP.shade / 100); tp.style.setProperty("--tph", TP.h); TP.lines = null; fitLead(); placeBox(); tx.classList.toggle("center", TP.align === "center"); tx.classList.toggle("mirror", !!TP.mirror); const al = $("#tpAlign"); if (al && TP.opt.film) al.setAttribute("aria-pressed", TP.align === "center"); else if (al) al.innerHTML = TP.align === "center" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M8 12h8M6 17h12"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h12"/></svg>'; }
 function plainBar() { return `<div class="tp-ctrl">
       <div class="tpg"><button class="tpi" id="tpClose" aria-label="Close teleprompter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span><button class="tpi" id="tpFast" aria-label="Faster">+</button></div>
       <div class="tpg"><button class="tpi" id="tpBack" aria-label="Back one sentence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg></button>
@@ -19,10 +19,10 @@ function plainBar() { return `<div class="tp-ctrl">
     </div>`; }
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 function filmBar() { const sw = (id, on, l) => `<button class="tp-sw" id="${id}" aria-pressed="${!!on}">${l}</button>`; return `<p class="tp-hold" id="tpHold" role="status"></p><div class="tp-ctrl">
-      <div class="tp-panel" id="tpPanel" hidden><label>Microphone<select id="tpMicPick"></select></label><label>Text size<input type="range" id="tpSizer" min="22" max="72" step="2" value="${TP.size}"></label><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
+      <div class="tp-panel" id="tpPanel" hidden><label>Microphone<select id="tpMicPick"></select></label><label>Speed<input type="range" id="tpSpeed" min="1.2" max="5" step="0.1" value="${TP.wps}"></label><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
         <div>${sw("tpAlign", TP.align === "center", "Centred")}${sw("tpMirror", TP.mirror, "Mirror text")}${sw("tpBreath", TP.breath, "Natural pauses")}</div></div>
       <div class="tp-mic" id="tpMic">${ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>')}<span class="tp-bar" role="meter" aria-label="Microphone level"><i></i><b></b></span><span id="tpMicName"></span></div>
-      <div class="tp-r1"><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><input type="range" id="tpSpeed" min="1.2" max="5" step="0.1" value="${TP.wps}" aria-label="Speed"><button class="tpi" id="tpFast" aria-label="Faster">+</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span></div>
+      <div class="tp-r1"><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span><button class="tpi" id="tpFast" aria-label="Faster">+</button><button class="tpi" id="tpSmall" aria-label="Smaller text">A<small>−</small></button><button class="tpi" id="tpBig" aria-label="Larger text">A<small>+</small></button></div>
       <div class="tp-r2"><button class="tpi" id="tpClose" aria-label="Close">${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button><button class="tpi" id="tpEdit" aria-label="Edit the script">${ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>')}</button>
         <button class="tp-rec" id="tpPlay" aria-label="Record"><i></i></button>
         <button class="tpi" id="tpFlip" aria-label="Switch camera">${ic('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>')}</button><button class="tpi" id="tpMore" aria-expanded="false" aria-label="Text settings">${ic('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/>')}</button></div>
@@ -30,7 +30,7 @@ function filmBar() { const sw = (id, on, l) => `<button class="tp-sw" id="${id}"
 function openTP(text, opt) {
   pauseTP(); TP.opt = opt; TP.raw = text || "";
   const pf = tpPrefs(); TP.wps = pf.wps || 2.7; TP.userScroll = TP.resumeAfter = false; TP.i = 0; TP.acc = 0; TP.playing = false; TP.size = pf.size || (opt.film ? 28 : 34);   // filming: a short, narrow column under the lens, so the eyes stay on the camera
-  TP.align = pf.align || "center"; TP.w = pf.w || (opt.film ? 66 : 78); TP.x = pf.x || 0; TP.mirror = !!pf.mirror; TP.breath = pf.breath !== false; TP.shade = pf.shade ?? 35; TP.h = pf.h || 24; TP.done = false;
+  TP.align = pf.align || "center"; TP.w = pf.w || (opt.film ? 66 : 78); TP.x = pf.x || 0; TP.mirror = !!pf.mirror; TP.breath = pf.breath !== false; TP.shade = pf.shade ?? 35; TP.h = pf.h || 24; TP.top = pf.top || 0; TP.done = false;
   let n = 0; const bs = blocks(text); TP.words = wordsOf(bs); let lead = true;
   const html = bs.map(b => { if (b.gap) return `<p class="gap${lead ? " lead" : ""}"></p>`; if (b.h) return `<p class="h">${esc(b.t)}</p>`; lead = false; return `<p>${b.t.split(/\s+/).map(w => `<span class="w" data-n="${n++}">${esc(w)}</span>`).join(" ")}</p>`; }).join("");
   $("#layer").innerHTML = `<div class="tp" id="tp" role="dialog" aria-label="Teleprompter">
@@ -41,20 +41,30 @@ function openTP(text, opt) {
   tpLayout(); paintTP(true); tpTime();
   keepAwake();
   const tx = $("#tpText"); let y0 = null, moved = false, st = null;
-  const grab = () => { if (TP.editing) return; if (TP.playing) { TP.resumeAfter = true; pauseTP(); } TP.userScroll = true; clearTimeout(st); };
-  const settle = () => { clearTimeout(st); st = setTimeout(() => { if (TP.editing || !$("#tp")) return; TP.userScroll = false; TP.rehearsed = false; TP.i = wordAtLine(); TP.acc = 0; paintTP(false); tpTime(); if (TP.resumeAfter) { TP.resumeAfter = false; startFlow(); } }, 650); };
+  const moves = () => opt.film && !opt.film.on; let box = null;   // before filming a drag moves the box; while filming it scrolls the script
+  const grab = () => { if (TP.editing || moves()) return; if (TP.playing) { TP.resumeAfter = true; pauseTP(); } TP.userScroll = true; clearTimeout(st); };
+  const settle = () => { if (moves()) return; clearTimeout(st); st = setTimeout(() => { if (TP.editing || !$("#tp")) return; if (wind) return settle(); TP.userScroll = false; TP.rehearsed = false; TP.i = wordAtLine(); TP.acc = 0; paintTP(false); tpTime(); if (TP.resumeAfter) { TP.resumeAfter = false; startFlow(); } }, 650); };
   tx.addEventListener("wheel", () => { grab(); settle(); }, { passive: true });
   tx.addEventListener("touchstart", () => { y0 = null; grab(); }, { passive: true });
   tx.addEventListener("touchend", () => settle(), { passive: true });
   tx.addEventListener("pointerdown", (e) => { if (TP.editing || e.pointerType === "touch") return; y0 = e.clientY; moved = false; TP.was = TP.playing; });
   tx.addEventListener("pointermove", (e) => { if (y0 !== null && Math.abs(e.clientY - y0) > 8 && !moved) { moved = true; grab(); } });
   tx.addEventListener("pointerup", (e) => { if (TP.editing || e.pointerType === "touch") return; if (!moved) { toggleTP(); } else settle(); y0 = null; });
-  tx.addEventListener("pointercancel", () => { y0 = null; settle(); });
-  let tStart = 0, tY = 0; tx.addEventListener("touchstart", (e) => { tStart = Date.now(); tY = e.touches[0].clientY; }, { passive: true });
-  tx.addEventListener("touchend", (e) => { const dy = Math.abs((e.changedTouches[0]?.clientY || tY) - tY); if (Date.now() - tStart < 250 && dy < 8 && !TP.editing) { clearTimeout(st); TP.userScroll = false; if (TP.resumeAfter) TP.resumeAfter = false; else toggleTP(); } }, { passive: true });
+  tx.addEventListener("pointercancel", () => { y0 = null; box = null; settle(); });
+  tx.addEventListener("pointerdown", (e) => { if (!moves() || TP.editing) return; box = { x: e.clientX, y: e.clientY, bx: TP.x, by: TP.top, on: false }; try { tx.setPointerCapture(e.pointerId); } catch {} });
+  tx.addEventListener("pointermove", (e) => { if (!box) return; const dx = e.clientX - box.x, dy = e.clientY - box.y; if (!box.on && Math.hypot(dx, dy) < 8) return; box.on = true; $("#tp").classList.add("moving"); TP.x = box.bx + dx; TP.top = box.by + dy / innerHeight * 100; if (TP.top < 2.5) TP.top = 0; if (Math.abs(TP.x) < 8) TP.x = 0; tpLayout(); });
+  // while filming, a swipe winds the script back or forward, with a little glide; the recording goes on and the script resumes from there
+  let wind = null, glide = 0; const all = $("#tp");   // anywhere on the picture
+  all.addEventListener("pointerdown", (e) => { cancelAnimationFrame(glide); wind = opt.film?.on && !TP.editing && !e.target.closest(".tp-ctrl, .tp-edge") ? { y: e.clientY, at: e.timeStamp, last: e.clientY, v: 0, from: null } : null; });
+  all.addEventListener("pointermove", (e) => { if (!wind) return; if (wind.from === null) { if (Math.abs(e.clientY - wind.y) < 8) return; grab(); wind.from = tx.scrollTop; wind.y = e.clientY; } const ms = e.timeStamp - wind.at; if (ms > 0) wind.v = .6 * wind.v + .4 * (wind.last - e.clientY) / ms; wind.last = e.clientY; wind.at = e.timeStamp; TP.scrollLock = false; tx.scrollTop = wind.from + wind.y - e.clientY; });
+  const letGo = (e) => { if (!wind) return; if (wind.from !== null) settle(); let v = wind.from === null || e.timeStamp - wind.at > 80 ? 0 : Math.max(-2.5, Math.min(2.5, wind.v)), t0 = performance.now(), pos = tx.scrollTop; wind = null; if (Math.abs(v) < .05) return; const go = (t) => { const ms = Math.min(40, Math.max(0, t - t0)); t0 = t; pos += v * ms; v *= Math.exp(-ms / 180); tx.scrollTop = pos; if (Math.abs(v) > .03 && $("#tp")) glide = requestAnimationFrame(go); }; glide = requestAnimationFrame(go); };
+  all.addEventListener("pointerup", letGo); all.addEventListener("pointercancel", letGo);
+  const drop = () => { if (box?.on) { tpSave(); $("#tp").classList.remove("moving"); } box = null; }; tx.addEventListener("pointerup", drop); tx.addEventListener("lostpointercapture", drop);
+  let tStart = 0, tY = 0, tX = 0; tx.addEventListener("touchstart", (e) => { tStart = Date.now(); tY = e.touches[0].clientY; tX = e.touches[0].clientX; }, { passive: true });
+  tx.addEventListener("touchend", (e) => { const dy = Math.abs((e.changedTouches[0]?.clientY || tY) - tY); if (Date.now() - tStart < 350 && dy < 8 && Math.abs((e.changedTouches[0]?.clientX ?? tX) - tX) < 8 && !TP.editing) { clearTimeout(st); TP.userScroll = false; if (TP.resumeAfter) { TP.resumeAfter = false; paintTP(false); } else toggleTP(); } }, { passive: true });
   tx.addEventListener("scroll", () => { if (TP.scrollLock || TP.editing) return; if (!TP.userScroll && TP.playing) return; TP.i = wordAtLine(); TP.acc = 0; paintTP(false); tpTime(); settle(); });
-  const drag = (el, fn) => { let sx = null, base = null; el.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); sx = e.clientX; base = { x: TP.x, w: TP.w, h: TP.h, y: e.clientY }; }); el.addEventListener("pointermove", (e) => { if (sx === null) return; fn(e.clientX - sx, base, e.clientY - base.y); tpLayout(); }); const drop = () => { if (sx !== null) { sx = null; tpSave(); } }; el.addEventListener("pointerup", drop); el.addEventListener("pointercancel", drop); el.addEventListener("dblclick", () => { TP.x = 0; TP.w = opt.film ? 66 : 78; TP.h = 24; tpLayout(); tpSave(); }); };
-  drag($("#tpGrip"), (dx, b, dy) => { if (opt.film) TP.h = Math.max(14, Math.min(72, b.h + dy / window.innerHeight * 100)); const lim = Math.max(0, window.innerWidth * (1 - TP.w / 100) / 2 - 16); TP.x = Math.max(-lim, Math.min(lim, b.x + dx)); });
+  const drag = (el, fn) => { let sx = null, base = null; el.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); sx = e.clientX; base = { x: TP.x, w: TP.w, h: TP.h, y: e.clientY }; }); el.addEventListener("pointermove", (e) => { if (sx === null) return; fn(e.clientX - sx, base, e.clientY - base.y); tpLayout(); }); const drop = () => { if (sx !== null) { sx = null; tpSave(); } }; el.addEventListener("pointerup", drop); el.addEventListener("pointercancel", drop); el.addEventListener("dblclick", () => { TP.x = 0; TP.w = opt.film ? 66 : 78; TP.h = 24; TP.top = 0; tpLayout(); tpSave(); }); };
+  drag($("#tpGrip"), (dx, b, dy) => { if (opt.film) { TP.h = Math.max(14, Math.min(60, b.h + dy / window.innerHeight * 100)); return; } const lim = Math.max(0, window.innerWidth * (1 - TP.w / 100) / 2 - 16); TP.x = Math.max(-lim, Math.min(lim, b.x + dx)); });
   drag($("#tpEdge"), (dx, b) => { TP.w = Math.max(40, Math.min(100, b.w + dx / window.innerWidth * 200)); });
 }
 function tpEditOpen() {
@@ -76,6 +86,12 @@ function tpEditClose(keepText) {
   openTP(text, TP.opt); TP.i = Math.min(keep, TP.words.length - 1); paintTP(true); tpTime();
 }
 function tpTime() { const el = $("#tpTime"); if (!el) return; let t = 0; for (let k = TP.i; k < TP.words.length; k++) t += wordDur(k); el.textContent = clock(t) + " left"; }
+// how far down the box may go: it never covers the buttons
+function placeBox() {
+  if (!TP.opt.film || TP.editing) return; const tp = $("#tp"), st = $(".tp-stage"), H = tp.clientHeight || innerHeight; tp.style.setProperty("--tpy", "0px");
+  const low = Math.max(0, ($(".tp-r1").getBoundingClientRect().top - tp.getBoundingClientRect().top - 44 - st.offsetTop - st.offsetHeight) / H * 100); TP.top = Math.max(0, Math.min(low, TP.top));
+  tp.style.setProperty("--tpy", TP.top * H / 100 + "px"); tp.classList.toggle("moved", TP.top > 0);
+}
 const lineH = () => parseFloat(getComputedStyle($("#tpText")).lineHeight) || TP.size * 1.3;
 // blank lines at the start: the band grows to hold them, and the first words always stay in sight
 function fitLead() {
@@ -83,27 +99,31 @@ function fitLead() {
   const L = lineH(), max = innerHeight * .6 - 3 * L, h = gaps.length ? Math.min(L, max / gaps.length) : 0;
   gaps.forEach(g => { g.style.height = h + "px"; }); if (TP.opt.film) stage.style.minHeight = gaps.length ? h * gaps.length + 3 * L + "px" : "";
 }
-// each line of text as it wraps on this screen, with the time it takes to say
+// each line of text as it wraps on this screen, with when it starts and how long it takes to say
 function lines() {
-  if (TP.lines) return TP.lines; const pad = $("#tpFlow").offsetTop, ls = [];
-  TP.els.forEach((el, k) => { const top = el.offsetTop; let l = ls[ls.length - 1]; if (!l || Math.abs(l.y - top) > 4) ls.push(l = { y: top, top: top + pad, from: k, secs: 0 }); l.secs += wordDur(k); });
-  return TP.lines = ls;
+  if (TP.lines) return TP.lines; const pad = $("#tpFlow").offsetTop, ls = []; let t = 0; TP.at = [];
+  TP.els.forEach((el, k) => { const top = el.offsetTop; let l = ls[ls.length - 1]; if (!l || Math.abs(l.y - top) > 4) ls.push(l = { y: top, top: top + pad, start: t, secs: 0 }); TP.at[k] = t; t += wordDur(k); l.secs = TP.at[k] + speak(TP.words[k]) - l.start; });
+  ls.total = t; return TP.lines = ls;
 }
-// where the text should be now: the spoken line slides from the second row to the first while it is said
-function flowTo() {
-  const ls = lines(); if (!ls.length || (TP.i === 0 && TP.acc === 0)) return 0;
-  let n = ls.length - 1; while (n > 0 && ls[n].from > TP.i) n--;
-  let said = TP.acc; for (let k = ls[n].from; k < TP.i; k++) said += wordDur(k);
-  const next = Math.min(ls[n + 1]?.top ?? ls[n].top, ls[n].top + lineH()); return Math.max(0, ls[n].top + (next - ls[n].top) * Math.min(1, said / ls[n].secs) - lineH());
+// where the text is at a moment: the spoken line slides from the second row to the first while it is said, then on to the next
+function placeAt(ls, t) {
+  if (t <= 0) return 0; let a = 0, z = ls.length - 1; while (a < z) { const m = (a + z + 1) >> 1; if (ls[m].start <= t) a = m; else z = m - 1; }
+  const l = ls[a], n = ls[a + 1], H = lineH.px, said = Math.min(1, (t - l.start) / l.secs), up = Math.min(n ? n.top : l.top, l.top + H); let y = l.top + (up - l.top) * said;
+  if (n && t > l.start + l.secs) y = up + (n.top - up) * Math.min(1, (t - l.start - l.secs) / Math.max(.01, n.start - l.start - l.secs)); return Math.max(0, y - 1.35 * H);
 }
-function startFlow() { TP.y = TP.base = $("#tpText").scrollTop; TP.lines = null; const ls = lines(); TP.cruise = 1.8 * lineH() * ls.length / ls.reduce((t, l) => t + l.secs, 0); TP.playing = true; TP.last = performance.now(); paintTP(false); TP.raf = requestAnimationFrame(tick); }
+// averaged over the second and a half around now: one steady pace, so short lines don't rush and pauses don't brake
+function flowTo(steady) {
+  const ls = lines(); if (!ls.length) return 0; lineH.px = lineH(); const t = TP.at[TP.i] + TP.acc; if (t <= 0) return 0; if (!steady) return placeAt(ls, t);
+  let y = 0; for (let k = -10; k <= 10; k++) y += placeAt(ls, Math.min(ls.total, t + k * .14)); return y / 21;
+}
+function startFlow() { TP.y = TP.base = $("#tpText").scrollTop; TP.lines = null; TP.glide = flowTo(true) - TP.y > 1.5 * lineH() || (TP.i === 0 && !!$("#tpFlow .gap.lead")); TP.playing = true; TP.last = performance.now(); paintTP(false); TP.raf = requestAnimationFrame(tick); }
 function stopFlow() { const tx = $("#tpText"), fl = $("#tpFlow"); if (!tx || !TP.playing) return; TP.scrollLock = true; clearTimeout(TP.lockT); TP.lockT = setTimeout(() => { TP.scrollLock = false; }, 150); fl.style.transform = ""; tx.scrollTop = TP.y; }
-function wordAtLine() { const line = $("#tpText").getBoundingClientRect().top + lineH(); let best = 0, bd = 1e9; TP.els.forEach((w, n) => { const d = Math.abs(w.getBoundingClientRect().top - line); if (d < bd - 2) { bd = d; best = n; } }); return best; }
+function wordAtLine() { if ($("#tpText").scrollTop < 4) return 0; const line = $("#tpText").getBoundingClientRect().top + lineH(); let best = 0, bd = 1e9; TP.els.forEach((w, n) => { const d = Math.abs(w.getBoundingClientRect().top - line); if (d < bd - 2) { bd = d; best = n; } }); return best; }
 function paintTP(scroll) {
   const tx = $("#tpText"); if (!tx) return;
   const a = Math.min(TP.painted, TP.i), z = Math.max(TP.painted, TP.i); for (let k = Math.max(0, a); k <= z; k++) TP.els[k]?.classList.toggle("now", k <= TP.i); TP.painted = TP.i;
   if (scroll && !TP.playing) { TP.scrollLock = true; clearTimeout(TP.lockT); TP.lockT = setTimeout(() => { TP.scrollLock = false; }, 700); tx.scrollTo({ top: flowTo(), behavior: "smooth" }); }
-  const f = TP.opt.film, hold = $("#tpHold"); if (hold) hold.textContent = TP.playing || TP.iv ? "" : !f.on ? (localStorage.getItem("tp.used") ? "" : "Tap the text to rehearse. The red button films.") : TP.done ? "End of the script. Tap stop when you are done." : "Script paused. Tap the text to carry on.";
+  const f = TP.opt.film, hold = $("#tpHold"); if (hold) hold.textContent = TP.playing || TP.iv || TP.resumeAfter ? "" : !f.on ? (localStorage.getItem("tp.used") ? "" : "Tap the text to rehearse. The red button films.") : TP.done ? "End of the script. Tap stop when you are done." : "Script paused. Tap to carry on, swipe to move.";
   const pb = $("#tpPlay"); if (pb && !f) { pb.innerHTML = TP.playing ? TP_PAUSE : TP_PLAY; pb.setAttribute("aria-label", TP.playing ? "Pause" : "Play"); } $("#tp").classList.toggle("playing", TP.playing); if (TP.playing && TP.i % 6 === 0) tpTime();
 }
 const GAP = "\u2063";
@@ -117,13 +137,18 @@ function wordsOf(bs) { const ws = []; for (const b of bs) { if (b.gap) { if (ws.
 const clock = (t) => { t = Math.round(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 function estimate(text) { TP.wps = tpPrefs().wps || TP.wps; const ws = wordsOf(blocks(text)); return ws.length ? `${ws.length} word${ws.length > 1 ? "s" : ""} · ${clock(ws.reduce((t, w) => t + dur(w), 0))}` : ""; }
 function wordDur(k) { return TP.words[k] ? dur(TP.words[k]) : 1; }
-function dur(w) { let d = 1 / TP.wps; if (TP.breath) { if (/[.!?]["')]*$/.test(w.w)) d += 0.6; else if (/[,;:]$/.test(w.w)) d += 0.25; if (w.end) d += 0.4; if (w.gap) d += 0.4 * w.gap; } return d; }
+// time to say a word, and the rest after it, both in step with the speed
+function speak(w) { const beat = 1 / TP.wps; if (!TP.breath) return beat; const n = w.w.replace(/[^\p{L}\p{N}]/gu, "").length + (w.w.match(/\d/g) || []).length; return beat * Math.max(.6, Math.min(1.8, .5 + n * .105)); }
+const ENDS = /[.!?…]["'”’)\]]*$/, RESTS = /([,;:]["'”’)\]]*|[—–])$/;
+function rest(w) { if (!TP.breath) return 0; const beat = 1 / TP.wps; return (ENDS.test(w.w) ? .12 + .55 * beat : RESTS.test(w.w) ? .05 + .3 * beat : 0) + (w.end ? .1 + .4 * beat : 0) + (w.gap || 0) * .4; }
+function dur(w) { return speak(w) + rest(w); }
 function tick(t) {
   if (!TP.playing) return; const dt = Math.min(0.5, Math.max(0, (t - TP.last) / 1000)); TP.last = t; TP.acc += dt; let mv = false;
   while (TP.acc >= wordDur(TP.i) && TP.i < TP.words.length - 1) { TP.acc -= wordDur(TP.i); TP.i++; mv = true; }
   if (mv) paintTP(false);
   // glide after the voice: never a jump, and gently upwards when the text started lower down
-  const step = (flowTo() - TP.y) * (1 - Math.exp(-dt * 3.5)); TP.y += Math.min(step, TP.cruise * dt); $("#tpFlow").style.transform = `translate3d(0,${TP.base - TP.y}px,0)`;
+  let step = (flowTo(true) - TP.y) * (1 - Math.exp(-dt * 6)); if (TP.glide) { const ls = lines(), most = 1.8 * lineH.px * ls.length / ls.total * dt; if (step > most) step = most; else if (TP.acc + TP.i > 3) TP.glide = false; }
+  TP.y += step; $("#tpFlow").style.transform = `translate3d(0,${TP.base - TP.y}px,0)`;
   if (TP.i >= TP.words.length - 1 && TP.acc >= wordDur(TP.i)) { TP.done = true; pauseTP(); return; } TP.raf = requestAnimationFrame(tick);
 }
 // the screen stays on while the teleprompter is open
@@ -161,8 +186,8 @@ document.addEventListener("click", (e) => {
   if (q("#tpAlign")) { TP.align = TP.align === "center" ? "left" : "center"; tpLayout(); tpSave(); return; }
   if (q("#tpBack")) { let k = Math.max(0, TP.i - 2); while (k > 0 && !/[.!?]["')]*$/.test(TP.words[k - 1].w)) k--; TP.i = k; TP.acc = 0; paintTP(true); tpTime(); return; }
 });
-function setPace(v) { TP.wps = Math.max(1.2, Math.min(5, +(+v).toFixed(1))); $("#tpPace").textContent = TP.wps.toFixed(1) + "×"; const r = $("#tpSpeed"); if (r) r.value = TP.wps; TP.lines = null; tpSave(); tpTime(); }
-document.addEventListener("input", (e) => { if (e.target.id === "tpSpeed") setPace(e.target.value); if (e.target.id === "tpSizer") { TP.size = +e.target.value; tpLayout(); tpSave(); paintTP(true); } if (e.target.id === "tpShade") { TP.shade = +e.target.value; tpLayout(); tpSave(); } });
+function setPace(v) { TP.wps = Math.max(1.2, Math.min(5, +(+v).toFixed(1))); $("#tpPace").textContent = TP.wps.toFixed(1) + "×"; const r = $("#tpSpeed"); if (r && r !== document.activeElement) r.value = TP.wps; TP.lines = null; tpSave(); tpTime(); }
+document.addEventListener("input", (e) => { if (e.target.id === "tpSpeed") setPace(e.target.value); if (e.target.id === "tpShade") { TP.shade = +e.target.value; tpLayout(); tpSave(); } });
 function jump(n) { TP.i = Math.max(0, Math.min(TP.words.length - 1, TP.i + n)); TP.acc = 0; paintTP(true); tpTime(); }
 return {
   get isOpen() { return !!$("#tp"); },

@@ -3,6 +3,13 @@
 function createCamera() {
   let stream = null, rec = null, tp = null, facing = 'user', started = 0, timer = 0, asking = null;
   const view = document.createElement('video'); view.className = 'tp-cam'; view.muted = true; view.autoplay = true; view.playsInline = true; view.setAttribute('playsinline', ''); view.setAttribute('webkit-playsinline', '');
+  // the picture always covers the whole screen. Its size is worked out here, not left to the browser, and checked all the time
+  const frame = document.createElement('div'); frame.className = 'tp-view'; frame.append(view);
+  function cover() {
+    const W = frame.clientWidth, H = frame.clientHeight, w = view.videoWidth, h = view.videoHeight; if (!W || !H || !w || !h) return;
+    const k = Math.max(W / w, H / h), px = [w * k, h * k, (W - w * k) / 2, (H - h * k) / 2].map(n => Math.round(n) + 'px'); ['width', 'height', 'left', 'top'].forEach((n, i) => { if (view.style[n] !== px[i]) view.style[n] = px[i]; });
+  }
+  for (const e of ['loadedmetadata', 'resize', 'playing']) view.addEventListener(e, cover); addEventListener('resize', cover); setInterval(() => { if (tp) cover(); }, 500);
   // the picture never leaves the page as a small floating window, and never stays frozen
   view.disablePictureInPicture = true; view.setAttribute('disablepictureinpicture', ''); view.setAttribute('disableremoteplayback', '');
   view.addEventListener('webkitpresentationmodechanged', () => { if (view.webkitPresentationMode !== 'inline') view.webkitSetPresentationMode('inline'); });
@@ -74,13 +81,13 @@ function createCamera() {
   const tickClock = () => { const c = tp?.querySelector('#tpClock'); if (c) c.textContent = prompter.clock((performance.now() - started) / 1000); };
   const film = {
     on: false, get ready() { return !!stream; }, retry: open, title: () => 'Take', onTake: null,
-    attach(el) { tp = el; el.classList.add('cam'); el.classList.toggle('rec', film.on); el.prepend(view); if (!stream) open(); else { view.play().catch(() => {}); listen(); showMics(); } },
+    attach(el) { tp = el; el.classList.add('cam'); el.classList.toggle('rec', film.on); el.prepend(frame); cover(); if (!stream) open(); else { view.play().catch(() => {}); listen(); showMics(); } },
     detach() { film.stop(); tp = null; close(); },
     flip() { if (film.on) return; facing = facing === 'user' ? 'environment' : 'user'; open(); },
     start() {
       if (!stream || film.on) return;
       const type = TYPES.find(t => MediaRecorder.isTypeSupported(t)), parts = [], title = film.title();
-      try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 14e6, audioBitsPerSecond: 192e3 }); } catch { return say('This browser cannot record video.'); }
+      try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192e3 }); } catch { return say('This browser cannot record video.'); }
       const r = rec; let from = performance.now();
       r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
       r.onerror = () => film.stop();
