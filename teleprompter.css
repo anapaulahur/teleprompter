@@ -71,3 +71,8 @@
 .tp-edge { left: min(calc(50% + var(--tpw, 78%) / 2 + var(--tpx, 0px)), calc(100% - 22px)); }
 .cam .tp-edge { z-index: 2; width: 44px; margin-left: 0; left: min(calc(50% + var(--tpw, 66%) / 2 + var(--tpx, 0px) - 8px), calc(100% - 44px)); } .cam .tp-edge::after { left: auto; right: 12px; width: 5px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.5); }
 .cam.playing .tp-grip, .cam.playing .tp-edge { opacity: .55; pointer-events: auto; }
+/* speed as a slider, within reach before and during filming */
+.tp-r1 { gap: 10px; } .tp-r1 #tpSpeed { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #fff; touch-action: none; } .cam .tp-time { min-width: 58px; } .cam .tp-ctrl .val { min-width: 36px; }
+.cam.rec .tp-r1, .cam.playing .tp-r1 { gap: 10px; } .tp-panel label + label { margin-top: 10px; }
+/* opened from its icon, an iPhone reports the page shorter than the screen: use the whole screen */
+@media (display-mode: standalone) { .tp.cam { bottom: auto; height: 100vh; height: 100lvh; } }

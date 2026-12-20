@@ -46,8 +46,9 @@ function createCamera() {
       const r = rec; let from = performance.now();
       r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
       r.onerror = () => film.stop();
-      r.onstop = () => { const secs = (performance.now() - from) / 1000; ended(); if (parts.length) film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title }); };
-      r.start(1000); started = from; film.on = true; tp.classList.add('rec'); tickClock(); timer = setInterval(tickClock, 250);
+      r.onstop = () => { const secs = (performance.now() - from) / 1000; ended(); if (!parts.length) say('Nothing was recorded. Close the app completely, open it again and retry.'); else film.onTake?.({ blob: new Blob(parts, { type: r.mimeType || type }), secs, title }); };
+      try { r.start(1000); } catch { rec = null; return say('The recording did not start. Close the app completely and open it again.'); }
+      started = from; film.on = true; tp.classList.add('rec'); tickClock(); timer = setInterval(tickClock, 250);
     },
     stop() { if (rec && rec.state !== 'inactive') rec.stop(); },
   };

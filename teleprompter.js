@@ -19,9 +19,9 @@ function plainBar() { return `<div class="tp-ctrl">
     </div>`; }
 const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 function filmBar() { const sw = (id, on, l) => `<button class="tp-sw" id="${id}" aria-pressed="${!!on}">${l}</button>`; return `<p class="tp-hold" id="tpHold" role="status"></p><div class="tp-ctrl">
-      <div class="tp-panel" id="tpPanel" hidden><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
+      <div class="tp-panel" id="tpPanel" hidden><label>Text size<input type="range" id="tpSizer" min="22" max="72" step="2" value="${TP.size}"></label><label>Darker behind the text<input type="range" id="tpShade" min="0" max="100" value="${TP.shade}"></label>
         <div>${sw("tpAlign", TP.align === "center", "Centred")}${sw("tpMirror", TP.mirror, "Mirror text")}${sw("tpBreath", TP.breath, "Natural pauses")}</div></div>
-      <div class="tp-r1"><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span><button class="tpi" id="tpFast" aria-label="Faster">+</button><button class="tpi" id="tpSmall" aria-label="Smaller text">A<small>−</small></button><button class="tpi" id="tpBig" aria-label="Larger text">A<small>+</small></button></div>
+      <div class="tp-r1"><span class="tp-time" id="tpTime"></span><button class="tpi" id="tpSlow" aria-label="Slower">−</button><input type="range" id="tpSpeed" min="1.2" max="5" step="0.1" value="${TP.wps}" aria-label="Speed"><button class="tpi" id="tpFast" aria-label="Faster">+</button><span class="val" id="tpPace">${TP.wps.toFixed(1)}×</span></div>
       <div class="tp-r2"><button class="tpi" id="tpClose" aria-label="Close">${ic('<path d="M6 6l12 12M18 6L6 18"/>')}</button><button class="tpi" id="tpEdit" aria-label="Edit the script">${ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>')}</button>
         <button class="tp-rec" id="tpPlay" aria-label="Record"><i></i></button>
         <button class="tpi" id="tpFlip" aria-label="Switch camera">${ic('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>')}</button><button class="tpi" id="tpMore" aria-expanded="false" aria-label="Text settings">${ic('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/>')}</button></div>
@@ -41,7 +41,7 @@ function openTP(text, opt) {
   keepAwake();
   const tx = $("#tpText"); let y0 = null, moved = false, st = null;
   const grab = () => { if (TP.editing) return; if (TP.playing) { TP.resumeAfter = true; pauseTP(); } TP.userScroll = true; clearTimeout(st); };
-  const settle = () => { clearTimeout(st); st = setTimeout(() => { if (TP.editing || !$("#tp")) return; TP.userScroll = false; TP.i = wordAtLine(); TP.acc = 0; paintTP(false); tpTime(); if (TP.resumeAfter) { TP.resumeAfter = false; startFlow(); } }, 650); };
+  const settle = () => { clearTimeout(st); st = setTimeout(() => { if (TP.editing || !$("#tp")) return; TP.userScroll = false; TP.rehearsed = false; TP.i = wordAtLine(); TP.acc = 0; paintTP(false); tpTime(); if (TP.resumeAfter) { TP.resumeAfter = false; startFlow(); } }, 650); };
   tx.addEventListener("wheel", () => { grab(); settle(); }, { passive: true });
   tx.addEventListener("touchstart", () => { y0 = null; grab(); }, { passive: true });
   tx.addEventListener("touchend", () => settle(), { passive: true });
@@ -102,7 +102,7 @@ function paintTP(scroll) {
   const tx = $("#tpText"); if (!tx) return;
   const a = Math.min(TP.painted, TP.i), z = Math.max(TP.painted, TP.i); for (let k = Math.max(0, a); k <= z; k++) TP.els[k]?.classList.toggle("now", k <= TP.i); TP.painted = TP.i;
   if (scroll && !TP.playing) { TP.scrollLock = true; clearTimeout(TP.lockT); TP.lockT = setTimeout(() => { TP.scrollLock = false; }, 700); tx.scrollTo({ top: flowTo(), behavior: "smooth" }); }
-  const f = TP.opt.film, hold = $("#tpHold"); if (hold) hold.textContent = !f.on || TP.playing ? "" : TP.done ? "End of the script. Tap stop when you are done." : "Script paused. Tap the text to carry on.";
+  const f = TP.opt.film, hold = $("#tpHold"); if (hold) hold.textContent = TP.playing || TP.iv ? "" : !f.on ? (localStorage.getItem("tp.used") ? "" : "Tap the text to rehearse. The red button films.") : TP.done ? "End of the script. Tap stop when you are done." : "Script paused. Tap the text to carry on.";
   const pb = $("#tpPlay"); if (pb && !f) { pb.innerHTML = TP.playing ? TP_PAUSE : TP_PLAY; pb.setAttribute("aria-label", TP.playing ? "Pause" : "Play"); } $("#tp").classList.toggle("playing", TP.playing); if (TP.playing && TP.i % 6 === 0) tpTime();
 }
 const GAP = "\u2063";
@@ -134,9 +134,13 @@ async function keepAwake(fromTap) {
 document.addEventListener("visibilitychange", () => keepAwake());
 addEventListener("resize", () => { if ($("#tp")) tpLayout(); });
 function stopCount() { clearInterval(TP.iv); TP.iv = 0; document.querySelector(".tp-count")?.remove(); }
-function toggleTP() { if (TP.playing || TP.iv) pauseTP(); else if (!TP.opt.film || TP.opt.film.on) playTP(); }
-function record() { const f = TP.opt.film; if (f.on) { pauseTP(); f.stop(); } else if (TP.playing || TP.iv) pauseTP(); else if (!f.ready) f.retry(); else { $("#tpPanel").hidden = true; playTP(true); } }
-function playTP(take) { keepAwake(!TP.opt.film); if (TP.playing || TP.iv || !TP.words.length) return; if (TP.i >= TP.words.length - 1) { TP.i = 0; TP.acc = 0; } TP.done = false; const go = () => { if (take) TP.opt.film.start(); startFlow(); };
+function toggleTP() { if (TP.playing || TP.iv) pauseTP(); else { if (TP.opt.film && !TP.opt.film.on) TP.rehearsed = true; playTP(); } }
+function record() {
+  const f = TP.opt.film; if (f.on) { pauseTP(); f.stop(); return; } if (TP.iv) return pauseTP(); if (TP.playing) { pauseTP(); TP.rehearsed = true; }
+  if (!f.ready) return f.retry(); $("#tpPanel").hidden = true;
+  if (TP.rehearsed) { TP.rehearsed = false; TP.i = 0; TP.acc = 0; $("#tpText").scrollTop = 0; paintTP(false); } playTP(true);
+}
+function playTP(take) { keepAwake(!TP.opt.film); if (TP.playing || TP.iv || !TP.words.length) return; if (TP.i >= TP.words.length - 1) { TP.i = 0; TP.acc = 0; } TP.done = false; const go = () => { startFlow(); if (take) TP.opt.film.start(); if (TP.opt.film) { try { localStorage.setItem("tp.used", 1); } catch {} } };
   if (take || (TP.i === 0 && TP.acc === 0 && !TP.opt.film?.on)) { const c = document.createElement("div"); c.className = "tp-count"; $("#tp").appendChild(c); let n = 3; c.textContent = n; TP.iv = setInterval(() => { n--; if (n <= 0) { stopCount(); go(); } else c.textContent = n; }, 700); } else go(); }
 function pauseTP() { stopCount(); stopFlow(); TP.playing = false; cancelAnimationFrame(TP.raf); paintTP(false); }
 function closeTP() { pauseTP(); try { TP.lock?.release(); } catch {} TP.lock = null; prompter.awakeFallback?.(false); TP.editing = false; $("#layer").innerHTML = ""; TP.opt.film?.detach(); TP.opt.onClose?.(); }
@@ -147,7 +151,7 @@ document.addEventListener("click", (e) => {
   if (q("#tpFlip")) { TP.opt.film.flip(); return; }
   if (el = q("#tpMore")) { const p = $("#tpPanel"); p.hidden = !p.hidden; el.setAttribute("aria-expanded", !p.hidden); return; }
   if (el = q("#tpBreath")) { TP.breath = !TP.breath; TP.lines = null; el.setAttribute("aria-pressed", TP.breath); tpSave(); tpTime(); return; }
-  if (q("#tpSlow") || q("#tpFast")) { TP.wps = Math.max(1.2, Math.min(5, +(TP.wps + (q("#tpFast") ? 0.1 : -0.1)).toFixed(1))); $("#tpPace").textContent = TP.wps.toFixed(1) + "×"; TP.lines = null; tpSave(); tpTime(); return; }
+  if (q("#tpSlow") || q("#tpFast")) { setPace(TP.wps + (q("#tpFast") ? 0.1 : -0.1)); return; }
   if (q("#tpSmall") || q("#tpBig")) { TP.size = Math.max(22, Math.min(72, TP.size + (q("#tpBig") ? 4 : -4))); tpLayout(); tpSave(); paintTP(true); return; }
   if (el = q("#tpMirror")) { TP.mirror = !TP.mirror; tpLayout(); tpSave(); el.setAttribute("aria-pressed", TP.mirror); return; }
   if (q("#tpEdit")) { tpEditOpen(); return; }
@@ -156,7 +160,8 @@ document.addEventListener("click", (e) => {
   if (q("#tpAlign")) { TP.align = TP.align === "center" ? "left" : "center"; tpLayout(); tpSave(); return; }
   if (q("#tpBack")) { let k = Math.max(0, TP.i - 2); while (k > 0 && !/[.!?]["')]*$/.test(TP.words[k - 1].w)) k--; TP.i = k; TP.acc = 0; paintTP(true); tpTime(); return; }
 });
-document.addEventListener("input", (e) => { if (e.target.id === "tpShade") { TP.shade = +e.target.value; tpLayout(); tpSave(); } });
+function setPace(v) { TP.wps = Math.max(1.2, Math.min(5, +(+v).toFixed(1))); $("#tpPace").textContent = TP.wps.toFixed(1) + "×"; const r = $("#tpSpeed"); if (r) r.value = TP.wps; TP.lines = null; tpSave(); tpTime(); }
+document.addEventListener("input", (e) => { if (e.target.id === "tpSpeed") setPace(e.target.value); if (e.target.id === "tpSizer") { TP.size = +e.target.value; tpLayout(); tpSave(); paintTP(true); } if (e.target.id === "tpShade") { TP.shade = +e.target.value; tpLayout(); tpSave(); } });
 function jump(n) { TP.i = Math.max(0, Math.min(TP.words.length - 1, TP.i + n)); TP.acc = 0; paintTP(true); tpTime(); }
 return {
   get isOpen() { return !!$("#tp"); },
