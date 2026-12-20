@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A teleprompter for filming, made for a phone. Keep a list of scripts and tap one: it lights up word by word at your reading speed. The filming version shows you full screen with the script over you and records while you read. Also known as a script reader or autocue. Change speed and text size, mirror the text, or edit the script without leaving.">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="teleprompter.css?v=9">
+<link rel="stylesheet" href="teleprompter.css?v=10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -62,8 +62,8 @@ h2 { font-size: 22px; letter-spacing: -.02em; margin: 40px 0 14px; }
 <div id="layer"></div>
 <div id="review" hidden><div class="screen"><video id="playback" controls playsinline disablepictureinpicture></video></div><p id="hint" role="status"></p><a id="other" hidden>Save it another way</a>
   <div><button id="trash" aria-label="Delete this take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button><button class="heart" id="love" aria-label="Favourite" aria-pressed="false"></button><button id="again">Film again</button><button id="save">Save video</button></div></div>
-<script src="teleprompter.js?v=9"></script>
-<script src="camera.js?v=9"></script>
+<script src="teleprompter.js?v=10"></script>
+<script src="camera.js?v=10"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -74,7 +74,7 @@ const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSto
    A copy stays on the phone: the list opens at once, and edits made offline (dirty) are sent later. */
 let all = read('tp.scripts') || {}, col = null, ready = false;
 const live = () => Object.entries(all).filter(([, s]) => !s.gone).sort((a, b) => b[1].updated - a[1].updated);
-const VERSION = 9;                                                     // deploy.sh raises it
+const VERSION = 10;                                                     // deploy.sh raises it
 const CAMERA = 'https://anapaulahur.github.io/teleprompter/';                       // where the filming version lives: pages inside Claude cannot use the camera
 const inClaude = !!window.claude?.use, film = !inClaude && createCamera();
 const titleOf = s => s?.title || ((s?.text || '').split('\n').map(l => l.replace(/^[#>\s*-]+|\*+/g, '').trim()).find(Boolean) || 'Untitled').slice(0, 120);
@@ -182,7 +182,7 @@ const mark = (id, o) => { marks[id] = { ...marks[id], ...o, id }; return marksDo
 const erase = async id => { await takesDo('readwrite', s => s.delete(id)); delete marks[id]; await marksDo('readwrite', s => s.delete(id)).catch(() => {}); };
 async function removeTake(id) { await mark(id, { gone: true }); drawTakes(); undoable('Take deleted', async () => { await mark(id, { gone: false }); drawTakes(); }, () => erase(id).catch(() => {})); }
 const HEART = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.3S3.6 15.4 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6.1-8.4 11-8.4 11z"/></svg>';
-const heart = (b, id) => { b.className = 'heart'; b.innerHTML = HEART; b.setAttribute('aria-label', 'Favourite'); b.setAttribute('aria-pressed', !!marks[id]?.fav); b.onclick = async () => { const on = !marks[id]?.fav; b.setAttribute('aria-pressed', on); await mark(id, { fav: on }); if ($('review').hidden) drawTakes(); }; return b; };
+const heart = (b, id) => { b.className = 'heart'; b.innerHTML = HEART; b.setAttribute('aria-label', 'Favourite'); b.setAttribute('aria-pressed', !!marks[id]?.fav); b.onclick = async () => { const on = !marks[id]?.fav; b.setAttribute('aria-pressed', on); const kept = mark(id, { fav: on }); if (take?.id === id) prepare(); await kept; if ($('review').hidden) drawTakes(); }; return b; };
 for (const [tab, fav] of [['tabAll', false], ['tabFav', true]]) $(tab).onclick = () => { onlyFav = fav; drawTakes(); };
 const picture = src => { const i = new Image(); i.alt = ''; i.draggable = false; i.src = src; return i; };
 // takes filmed before covers existed get theirs here, one after the other
@@ -213,7 +213,7 @@ async function drawTakes() {
   coverOld(every);
 }
 function review(t, stored) {
-  take = t; heart($('love'), t.id); $('love').hidden = !stored; ready2save = fileOf(t); $('other').hidden = !(stored && navigator.serviceWorker?.controller); $('other').href = `save/${t.id}/${encodeURIComponent(ready2save.name)}`;
+  take = t; heart($('love'), t.id); $('love').hidden = !stored; prepare(); $('other').hidden = !(stored && navigator.serviceWorker?.controller);
   const v = $('playback'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(t.blob);
   $('hint').textContent = stored ? `${prompter.clock(t.secs)} · ${bytes(t.blob.size)} · also kept under Takes` : 'This phone has no room to keep it here. Save the video before you leave.';
   $('again').textContent = prompter.isOpen ? 'Film again' : 'Close'; $('review').hidden = false;
@@ -229,13 +229,16 @@ if (film) film.onTake = async ({ blob, secs, title, cover, why }) => {
 $('again').onclick = leave;
 // The file is ready before the tap: an iPhone only opens its share sheet during the tap itself.
 let ready2save = null, saving = false;
-function fileOf(t) { const ext = t.blob.type.includes('webm') ? 'webm' : 'mp4', name = t.title.replace(/[^\p{L}\p{N} ,-]+/gu, '').trim().slice(0, 60) || 'Take'; return new File([t.blob], `${name}.${ext}`, { type: t.blob.type.split(';')[0] || 'video/mp4' }); }
+const prepare = () => { ready2save = fileOf(take); $('other').href = `save/${take.id}/${encodeURIComponent(ready2save.name)}`; };
+// a favourite says so in its name and in an empty box at the end of the file, which players skip; the Mac reads it and tags the file purple (Tag favourites.command)
+const FAVOURITE = new TextEncoder().encode('\0\0\0\x1efreeTELEPROMPTER-FAVOURITE');
+function fileOf(t) { const fav = marks[t.id]?.fav, ext = t.blob.type.includes('webm') ? 'webm' : 'mp4', name = t.title.replace(/[^\p{L}\p{N} ,-]+/gu, '').trim().slice(0, 60) || 'Take'; return new File(fav && ext === 'mp4' ? [t.blob, FAVOURITE] : [t.blob], `${fav ? 'Favourite - ' : ''}${name}.${ext}`, { type: t.blob.type.split(';')[0] || 'video/mp4' }); }
 $('save').onclick = async () => {
   if (saving) return; const f = ready2save, say = m => { $('hint').textContent = m; };
   if (!matchMedia('(pointer: coarse)').matches) return download(f);
   if (!navigator.canShare?.({ files: [f] })) { say('This phone does not offer its save sheet here. Use "Save it another way".'); return; }
   saving = true; say(`Preparing ${bytes(f.size)}. Then choose "Save Video".`);
-  try { await navigator.share({ files: [f] }); say('Done. If you chose "Save Video", it is in Photos.'); }
+  try { await navigator.share({ files: [f] }); say('Done. If you chose "Save Video", it is in Photos.' + (marks[take?.id]?.fav ? ' Tap the heart there too: an app like this cannot do it for you.' : '')); }
   catch (e) { const l = read('tp.log') || []; l.push(`save: ${e.name} ${e.message} ${f.type} ${f.size} bytes`); keep('tp.log', l); say(e.name === 'AbortError' ? 'Not saved yet. The take is still here under Takes.' : `Not saved (${e.name}). The take is still here: use "Save it another way".`); }
   saving = false;
 };
